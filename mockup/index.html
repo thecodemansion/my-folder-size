@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MyaFolderSize mockup</title>
-<meta name="claude:search" content="Mockup interactivo de un analizador de espacio en disco para Windows, parecido a WizTree, WinDirStat o FolderSize. Se navega un árbol de carpetas ordenado por tamaño, un mapa de rectángulos (treemap), la lista de ficheros más grandes y el desglose por tipo de fichero, con menú contextual, papelera y estados de escaneo. Tiene aspecto de ventana de escritorio de Windows 11 en modo claro.">
+<title>MyFolderSize mockup</title>
+<meta name="claude:search" content="Mockup interactivo de un analizador de espacio en disco para Windows, parecido a WizTree, WinDirStat o FolderSize. Se navega un árbol de carpetas ordenado por tamaño, un mapa de rectángulos (treemap), la lista de ficheros más grandes y el desglose por tipo de fichero, con menú contextual, papelera, estados de escaneo y un limpiador que libera espacio borrando solo cachés y temporales conocidos. Tiene aspecto de ventana de escritorio de Windows 11 en modo claro.">
 <style>
 /* VOICE work: herramienta de escritorio densa y exacta
    IDEA una ventana Win32 real de Windows 11 con controles comunes v6; nada que el nativo no pueda pintar
@@ -12,7 +12,7 @@
    COLOUR gris Mica #f3f3f3, blanco, azul Windows #0067c0, selección #cce8ff; paleta de categorías saturada en el mapa
    TYPE Segoe UI Variable / Segoe UI a 13px, como 9pt al 125 %
    LAYOUT portátil: árbol a la izquierda y pestañas con el mapa a la derecha; móvil: árbol arriba, mapa debajo */
-:root{color-scheme:light;--win:#f3f3f3;--pane:#fff;--ink:#1b1b1b;--sub:#5c5c5c;--line:#e8e8e8;--line2:#d4d4d4;--acc:#0067c0;--hov:#e5f3ff;--sel:#cce8ff;--selb:#99d1ff;--tc:minmax(200px,1fr) 86px 86px 136px 80px 70px 88px;--lc:minmax(170px,1.1fr) 86px minmax(140px,1fr) 88px;--yc:minmax(120px,.9fr) minmax(130px,1fr) 86px 130px 80px}
+:root{color-scheme:light;--win:#f3f3f3;--pane:#fff;--ink:#1b1b1b;--sub:#5c5c5c;--line:#e8e8e8;--line2:#d4d4d4;--acc:#0067c0;--hov:#e5f3ff;--sel:#cce8ff;--selb:#99d1ff;--tc:minmax(200px,1fr) 86px 86px 136px 80px 70px 88px;--lc:minmax(170px,1.1fr) 86px minmax(140px,1fr) 88px;--yc:minmax(120px,.9fr) minmax(130px,1fr) 86px 130px 80px;--cc:30px 18px 22px minmax(220px,1fr) 84px 92px 200px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(130% 100% at 72% 115%,#5aa6fb 0,#1d67d4 36%,#0b3f95 72%,#072c6b 100%);color:var(--ink);font:13px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
@@ -141,25 +141,106 @@ select.btn{appearance:none;padding-right:30px;background:#fdfdfd url("data:image
 .dlg .ft .btn{min-width:110px;justify-content:center}
 .uac .hd{background:#0b3f95;color:#fff}
 .uac .warnb{background:#fff4ce;color:#7a4b00;padding:8px 22px}
+/* limpiador: ventana propia con una lista pintada a mano (filas de alto variable) */
+.more{padding:0 9px}
+.ibar{display:none;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:7px 12px;background:#eaf3fc;border-top:1px solid #cfe2f6}
+.ibar.on{display:flex}
+.ibar>svg{width:18px;height:18px;flex:none}
+.ibar span{flex:1;min-width:220px}
+.mk{display:inline-block;width:20px}
+.dlg.wide{width:min(540px,100%)}
+.notes{margin:10px 0 0;padding:8px 12px 8px 30px;max-height:190px;overflow:auto;background:#f9f9f9;border:1px solid var(--line);border-radius:4px}
+.notes li{margin:3px 0}
+.meta2{color:var(--sub);margin-bottom:2px}
+.lnk{color:var(--acc);text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+.ustep{margin-top:12px}
+.ustep .pgs{white-space:normal}
+#updbg{z-index:28}
+#clbg{z-index:25;grid-template-columns:minmax(0,1fr)}
+.cw{justify-self:center}
+.cw{width:min(960px,100%);height:min(720px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--win);border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 24px 56px rgba(0,0,0,.35);overflow:hidden}
+.cw .caps .x{cursor:default}
+.chead{background:#fff;padding:14px 20px 12px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.chead h2{margin:0 0 2px;font-size:20px;font-weight:600;line-height:1.3;display:flex;align-items:center;gap:8px}
+.chead h2 svg{width:22px;height:22px;flex:none}
+.chead .sub{color:var(--sub)}
+.vb{display:flex;height:12px;margin:12px 0 6px;background:#e9e9e9;border:1px solid #d8d8d8;overflow:hidden}
+.vb i{display:block;height:100%}
+.vb .u{background:linear-gradient(#5db7f0,#1e88d1)}
+.vb .g{background:linear-gradient(#73d48f,#2e9d5b)}
+.vleg{display:flex;flex-wrap:wrap;gap:2px 18px;color:var(--sub)}
+.vleg b{color:var(--ink);font-weight:600}
+.cadm{display:none;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 20px;background:#fff4ce;color:#7a4b00;border-bottom:1px solid #ecd9a0}
+.cadm.on{display:flex}
+.cadm span{flex:1;min-width:220px}
+.clist{flex:1;overflow:auto;background:#fff;outline:none}
+.cgrid{display:grid;grid-template-columns:var(--cc);align-items:center}
+.ch{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);color:var(--sub)}
+.ch>div{padding:6px 8px;white-space:nowrap;overflow:hidden;border-right:1px solid var(--line)}
+.ch>div:last-child{border-right:0}
+.k-q{grid-column:span 4}
+.k-lead{grid-column:span 3}
+.k-lead2{grid-column:span 2}
+.k-rule{grid-column:span 4;padding:3px 8px 5px;white-space:normal}
+.cgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:14px 12px 6px;font-weight:600;border-bottom:1px solid var(--line)}
+.cgh .gs{font-weight:400;color:var(--sub)}
+.cgh .gl{margin-left:auto;font-weight:400;color:var(--sub)}
+.cgh a{color:var(--acc);cursor:pointer;padding:2px 3px;border-radius:3px}
+.cgh a:hover{background:var(--hov)}
+.cr{min-height:50px;border:1px solid transparent;cursor:default}
+.cr>div{padding:0 6px}
+.cr:hover{background:var(--hov)}
+.clist:focus .cr.fo{border-color:var(--selb)}
+.cr.off{color:#8f8f8f}
+.cr.off .ds{color:#a3a3a3}
+.ckc{display:grid;place-items:center}
+.ck{width:18px;height:18px;border:1px solid #868686;border-radius:4px;background:#fff;display:grid;place-items:center}
+.ck svg{width:12px;height:12px}
+.ck.on{background:var(--acc);border-color:var(--acc)}
+.ck.dis{background:#f3f3f3;border-color:#cfcfcf}
+.ck.dis.on{background:#9fc3e6;border-color:#9fc3e6}
+.cn{padding:6px 6px!important}
+.cn b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn .ds{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .ic svg,.cr svg.ic{width:16px;height:16px}
+.cd{min-height:24px;font-size:12px;color:var(--sub)}
+.cd>div{padding:0 6px}
+.cd .pth2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd.rule{font-style:italic;color:#4a4a4a}
+.cnote{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.t2{display:inline-flex;align-items:center;gap:4px;padding:0 7px;border-radius:3px;line-height:20px;white-space:nowrap}
+.t2 svg{width:13px;height:13px}
+.t2.adm,.t2.use{background:#fff4ce;color:#7a4b00}
+.t2.est{background:#eef0f3;color:#56657a}
+.okt{color:#0e6b0e;font-weight:600}
+.mini{flex:none;width:64px;height:4px;background:#dcdcdc;border-radius:2px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--acc)}
+.cfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 20px;border-top:1px solid var(--line2)}
+.cfoot .sum{flex:1;min-width:220px}
+.cfoot .sum b{font-weight:600}
+.cfoot .btn{min-width:110px;justify-content:center}
+.cpw{flex:1;min-width:220px}
+.cpw .pgs{margin-top:6px}
 @media(max-width:1100px){.page{padding:0;gap:0}.strip{background:#0b3f95;padding:8px 12px}.win{border-radius:0;box-shadow:none}}
 @media(max-width:900px){html,body{height:auto}.page{height:auto}.win{flex:none}.main{flex-direction:column}.left{flex:none;height:56vh;min-height:360px}.split{display:none}.right{flex:none;height:480px;border-top:1px solid var(--line2)}:root{--tc:minmax(180px,1fr) 84px 84px 126px 76px}.c-d,.c-m{display:none}}
-@media(max-width:640px){:root{--tc:minmax(130px,1fr) 78px 106px;--lc:minmax(130px,1fr) 80px minmax(90px,.8fr);--yc:minmax(110px,1fr) 80px 110px}.c-a,.c-f,.l-m,.y-c,.y-f{display:none}.status .opt{display:none}.mode{margin-left:0}.bar2 .hint{display:none}.title .caps span{width:38px}}
+@media(max-width:640px){:root{--tc:minmax(130px,1fr) 78px 106px;--lc:minmax(130px,1fr) 80px minmax(90px,.8fr);--yc:minmax(110px,1fr) 80px 110px}.c-a,.c-f,.l-m,.y-c,.y-f{display:none}.status .opt{display:none}:root{--cc:28px 16px minmax(120px,1fr) 78px 124px}.k-ic,.k-fi{display:none}.k-q,.k-rule{grid-column:span 3}.k-lead{grid-column:span 2}.chead,.cfoot,.cadm{padding-left:14px;padding-right:14px}.mode{margin-left:0}.bar2 .hint{display:none}.title .caps span{width:38px}}
 @media(prefers-reduced-motion:reduce){.pg i{transition:none}}
 </style>
 </head>
 <body>
 <div class="page">
   <div class="strip">
-    <b>Mockup de MyaFolderSize</b><span>con datos de ejemplo de un C: de 983 GB.</span>
+    <b>Mockup de MyFolderSize</b><span>con datos de ejemplo de un C: de 983 GB.</span>
     <span>Ver como:</span>
     <span class="seg" id="seg"><button data-m="mft" class="on">Con admin (MFT)</button><button data-m="walk">Sin admin</button></span>
     <button class="sim" id="sim">Simular escaneo</button>
+    <button class="sim" id="simUpd">Simular versión nueva</button>
   </div>
 
   <div class="win" id="win">
     <div class="title">
       <svg class="ic" viewBox="0 0 16 16"><rect x="1" y="1" width="8" height="14" fill="#1e88d1"/><rect x="10" y="1" width="5" height="8" fill="#e8742a"/><rect x="10" y="10" width="5" height="5" fill="#2e9d5b"/></svg>
-      <span class="t" id="wt">MyaFolderSize — C:\ (Administrador)</span>
+      <span class="t" id="wt">MyFolderSize — C:\ (Administrador)</span>
       <div class="caps" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span class="x">&#10005;</span></div>
     </div>
 
@@ -168,8 +249,11 @@ select.btn{appearance:none;padding-right:30px;background:#fdfdfd url("data:image
       <button class="btn pri" id="scan"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Escanear</button>
       <button class="btn" id="pick"><svg viewBox="0 0 16 16"><path d="M1.5 3h4.3l1.5 1.5h7.2V13h-13z" fill="#e3a21a"/><path d="M1.5 5.8h13V13h-13z" fill="#ffca45"/></svg>Elegir carpeta…</button>
       <button class="btn" id="cancel" disabled>Cancelar</button>
+      <button class="btn" id="clean"><svg viewBox="0 0 16 16"><path d="M14 1.8L8.4 8" stroke="#8a5a2b" stroke-width="1.6" stroke-linecap="round"/><path d="M6.2 6.6l4.4 3.6-1.9 4.6C6.1 14.4 3.4 12.6 1.6 10z" fill="#ffca45" stroke="#b07a12" stroke-width=".9" stroke-linejoin="round"/><path d="M6.2 6.6l4.4 3.6" stroke="#8a5a2b" stroke-width="1.6"/><path d="M5 10.2l-1.7 1.7M6.9 11.6l-1.4 2M8.6 12.4l-.9 2" stroke="#b07a12" stroke-width=".9"/></svg>Liberar espacio…</button>
       <div class="mode" id="mode"></div>
+      <button class="btn more" id="more" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="13" cy="8" r="1.3" fill="currentColor"/></svg></button>
     </div>
+    <div class="ibar" id="ibar" role="status"></div>
 
     <div class="main" id="main">
       <div class="left" id="left">
@@ -214,7 +298,7 @@ select.btn{appearance:none;padding-right:30px;background:#fdfdfd url("data:image
 
 <div class="dbg" id="dlgbg">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgH">
-    <div class="hd">MyaFolderSize</div>
+    <div class="hd">MyFolderSize</div>
     <div class="bd"><span id="dlgI"></span><div><h3 id="dlgH"></h3><div class="txt" id="dlgT"></div><div class="nt" id="dlgN"></div></div></div>
     <div class="ft"><button class="btn pri" id="dlgOk">Aceptar</button><button class="btn" id="dlgNo">Cancelar</button></div>
   </div>
@@ -223,9 +307,31 @@ select.btn{appearance:none;padding-right:30px;background:#fdfdfd url("data:image
 <div class="dbg" id="uacbg">
   <div class="dlg uac" role="dialog" aria-modal="true" aria-labelledby="uacH">
     <div class="hd">Control de cuentas de usuario</div>
-    <div class="bd"><svg viewBox="0 0 16 16"><path d="M8 1l6 2v5c0 3.5-2.6 6-6 7-3.4-1-6-3.5-6-7V3z" fill="#1c6ed1"/><path d="M8 1v7H2V3zM8 8h6c0 3.5-2.6 6-6 7z" fill="#ffd23f"/></svg><div><h3 id="uacH">¿Quieres permitir que esta aplicación haga cambios en el dispositivo?</h3><div><b>MyaFolderSize</b></div><div class="nt">Editor comprobado: desconocido<br>Origen del archivo: unidad de disco duro en este equipo</div></div></div>
+    <div class="bd"><svg viewBox="0 0 16 16"><path d="M8 1l6 2v5c0 3.5-2.6 6-6 7-3.4-1-6-3.5-6-7V3z" fill="#1c6ed1"/><path d="M8 1v7H2V3zM8 8h6c0 3.5-2.6 6-6 7z" fill="#ffd23f"/></svg><div><h3 id="uacH">¿Quieres permitir que esta aplicación haga cambios en el dispositivo?</h3><div><b>MyFolderSize</b></div><div class="nt">Editor comprobado: desconocido<br>Origen del archivo: unidad de disco duro en este equipo</div></div></div>
     <div class="warnb">Solo se necesita para leer la MFT del disco: el programa no escribe nada en él salvo lo que borres tú.</div>
     <div class="ft"><button class="btn pri" id="uacY">Sí</button><button class="btn" id="uacN">No</button></div>
+  </div>
+</div>
+
+<div class="dbg" id="updbg">
+  <div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="updH">
+    <div class="hd">MyFolderSize</div>
+    <div class="bd"><span id="updI"></span><div style="flex:1"><h3 id="updH"></h3><div class="txt" id="updT"></div></div></div>
+    <div class="ft" id="updF"></div>
+  </div>
+</div>
+
+<div class="dbg" id="clbg">
+  <div class="cw" role="dialog" aria-modal="true" aria-labelledby="clH">
+    <div class="title">
+      <svg class="ic" viewBox="0 0 16 16"><path d="M14 1.8L8.4 8" stroke="#8a5a2b" stroke-width="1.6" stroke-linecap="round"/><path d="M6.2 6.6l4.4 3.6-1.9 4.6C6.1 14.4 3.4 12.6 1.6 10z" fill="#ffca45" stroke="#b07a12" stroke-width=".9" stroke-linejoin="round"/><path d="M6.2 6.6l4.4 3.6" stroke="#8a5a2b" stroke-width="1.6"/></svg>
+      <span class="t">Liberar espacio en C:</span>
+      <div class="caps"><span class="x" id="clX" title="Cerrar" aria-label="Cerrar">&#10005;</span></div>
+    </div>
+    <div class="chead"><h2 id="clH"></h2><div class="sub" id="clSub"></div><div class="vb" id="clVb"></div><div class="vleg" id="clLeg"></div></div>
+    <div class="cadm" id="clAdm"></div>
+    <div class="clist" id="clList" tabindex="0" role="grid" aria-label="Qué se puede borrar"></div>
+    <div class="cfoot" id="clFoot"></div>
   </div>
 </div>
 
@@ -593,7 +699,7 @@ function menuFor(nd,x,y){
  menu.style.left=Math.max(4,Math.min(x,innerWidth-mw-6))+'px';menu.style.top=Math.max(4,Math.min(y,innerHeight-mh-6))+'px';
 }
 const hideMenu=()=>{menu.style.display='none'};
-menu.addEventListener('click',e=>{const m=e.target.closest('.mi');if(!m||m.classList.contains('dis'))return;hideMenu();act(m.dataset.a,menuNode)});
+menu.addEventListener('click',e=>{const m=e.target.closest('.mi');if(!m||m.classList.contains('dis'))return;hideMenu();const a=m.dataset.a;if(a.startsWith('u:'))moreAct(a.slice(2));else act(a,menuNode)});
 document.addEventListener('click',e=>{if(!menu.contains(e.target))hideMenu()});
 document.addEventListener('scroll',hideMenu,true);
 function act(a,nd){
@@ -612,19 +718,21 @@ function copy(t){const no=()=>say('Ruta: '+t+'  (el navegador no deja copiarla a
 const msg=$('#msg');function say(t){msg.textContent=t;msg.title=t}
 
 /* ---------- borrar ---------- */
-const dlgbg=$('#dlgbg');let dlgNode=null,dlgRec=true;
-function confirmDel(nd,rec){
- dlgNode=nd;dlgRec=rec;
- $('#dlgI').innerHTML=rec?BIN:WARN;
- $('#dlgH').textContent=rec?'¿Enviar a la papelera?':'¿Eliminar permanentemente?';
- $('#dlgT').innerHTML=`<b>${esc(nd.n)}</b><br>${esc(pathOf(nd))}<br>${fmt(nd.s)}${nd.dir?', '+num(nd.f)+' ficheros':''}`;
- $('#dlgN').textContent=rec?'Seguirá ocupando espacio en C: hasta que vacíes la papelera.':`No se puede deshacer. Se liberarán ${fmt(nd.a)} en C:.`;
- const ok=$('#dlgOk');ok.textContent=rec?'Enviar a la papelera':'Eliminar';ok.className='btn '+(rec?'pri':'danger');
- dlgbg.classList.add('on');(rec?ok:$('#dlgNo')).focus();
+const dlgbg=$('#dlgbg');let dlgCb=null,dlgBack=null;
+function ask(o,cb){
+ $('#dlgI').innerHTML=o.icon;$('#dlgH').textContent=o.h;$('#dlgT').innerHTML=o.t;$('#dlgN').textContent=o.n;
+ const ok=$('#dlgOk');ok.textContent=o.ok;ok.className='btn '+(o.danger?'danger':'pri');
+ dlgCb=cb;dlgBack=o.back||tree;dlgbg.classList.add('on');(o.danger?$('#dlgNo'):ok).focus();
 }
-const closeDlg=()=>{dlgbg.classList.remove('on');tree.focus()};
+function confirmDel(nd,rec){
+ ask({icon:rec?BIN:WARN,h:rec?'¿Enviar a la papelera?':'¿Eliminar permanentemente?',
+  t:`<b>${esc(nd.n)}</b><br>${esc(pathOf(nd))}<br>${fmt(nd.s)}${nd.dir?', '+num(nd.f)+' ficheros':''}`,
+  n:rec?'Seguirá ocupando espacio en C: hasta que vacíes la papelera.':`No se puede deshacer. Se liberarán ${fmt(nd.a)} en C:.`,
+  ok:rec?'Enviar a la papelera':'Eliminar',danger:!rec},()=>removeNode(nd,rec));
+}
+const closeDlg=()=>{dlgbg.classList.remove('on');(dlgBack||tree).focus()};
 $('#dlgNo').addEventListener('click',closeDlg);
-$('#dlgOk').addEventListener('click',()=>{closeDlg();removeNode(dlgNode,dlgRec)});
+$('#dlgOk').addEventListener('click',()=>{closeDlg();dlgCb()});
 function removeNode(nd,rec){
  const par=nd.p;gen(par);
  par.c.splice(par.c.indexOf(nd),1);
@@ -647,7 +755,7 @@ let scanning=false,raf=0;
 const SAMPLE=[];
 function scan(){
  if(scanning)return;scanning=true;hideMenu();
- $('#ovL').classList.add('on');$('#ovR').classList.add('on');$('#cancel').disabled=false;$('#scan').disabled=true;
+ $('#ovL').classList.add('on');$('#ovR').classList.add('on');$('#cancel').disabled=false;$('#scan').disabled=true;$('#clean').disabled=true;
  const t0=performance.now(),dur=mode==='mft'?2800:6000,tot=root?root.f+root.d:1300000;
  const step=()=>{
   if(!scanning)return;
@@ -658,14 +766,14 @@ function scan(){
   if(p<1)raf=requestAnimationFrame(step);else finish();
  };step();
 }
-function endScan(){scanning=false;cancelAnimationFrame(raf);$('#ovL').classList.remove('on');$('#ovR').classList.remove('on');$('#cancel').disabled=true;$('#scan').disabled=false}
+function endScan(){scanning=false;cancelAnimationFrame(raf);$('#ovL').classList.remove('on');$('#ovR').classList.remove('on');$('#cancel').disabled=true;$('#scan').disabled=false;$('#clean').disabled=false}
 function finish(){endScan();boot();say(mode==='mft'?'Escaneo terminado leyendo la MFT.':'Escaneo terminado en modo normal: hay carpetas sin acceso y más espacio sin contabilizar.')}
 $('#cancel').addEventListener('click',()=>{if(scanning){endScan();say('Escaneo cancelado. Se mantiene el resultado anterior.')}});
 $('#scan').addEventListener('click',scan);
 function setMode(m){if(scanning)return;mode=m;scanTime=m==='mft'?'2,8 s':'41,6 s';renderMode();scan()}
 function renderMode(){
  $('#mode').innerHTML=mode==='mft'?`<span class="pill mft">${BOLT}Lectura directa de la MFT</span>`:`<span class="pill walk">Modo normal, sin administrador</span><button class="btn" id="elev">${SHIELD}Reiniciar como admin</button>`;
- $('#wt').textContent='MyaFolderSize — C:\\'+(mode==='mft'?' (Administrador)':'');
+ $('#wt').textContent='MyFolderSize — C:\\'+(mode==='mft'?' (Administrador)':'');
  for(const b of document.querySelectorAll('#seg button'))b.classList.toggle('on',b.dataset.m===mode);
 }
 $('#mode').addEventListener('click',e=>{if(e.target.closest('#elev'))uac()});
@@ -673,13 +781,269 @@ $('#seg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b
 $('#sim').addEventListener('click',scan);
 const uacbg=$('#uacbg');
 function uac(){uacbg.classList.add('on');$('#uacY').focus()}
-$('#uacY').addEventListener('click',()=>{uacbg.classList.remove('on');setMode('mft')});
-$('#uacN').addEventListener('click',()=>{uacbg.classList.remove('on');say('Sigues en modo normal: las carpetas protegidas salen como «sin acceso».')});
+$('#uacY').addEventListener('click',()=>{uacbg.classList.remove('on');if(clbg.classList.contains('on'))clClose();setMode('mft')});
+$('#uacN').addEventListener('click',()=>{uacbg.classList.remove('on');if(clbg.classList.contains('on'))clList.focus();say('Sigues en modo normal: las carpetas protegidas salen como «sin acceso».')});
 $('#drive').addEventListener('change',e=>{if(e.target.value!=='C'){e.target.value='C';say('En el mockup solo hay datos de ejemplo de C:.')}});
 $('#pick').addEventListener('click',()=>say('Abriría el selector de carpetas de Windows. Una carpeta suelta se recorre en modo normal, sin MFT.'));
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){hideMenu();if(dlgbg.classList.contains('on'))closeDlg();uacbg.classList.remove('on')}
- if(e.key==='F5'){e.preventDefault();scan()}
+ if(e.key==='Escape'){hideMenu();if(dlgbg.classList.contains('on'))closeDlg();else if(uacbg.classList.contains('on'))uacbg.classList.remove('on');else if(updbg.classList.contains('on'))updClose();else if(clbg.classList.contains('on'))clClose()}
+ if(e.key==='F5'){e.preventDefault();if(!clbg.classList.contains('on'))scan()}
+});
+
+/* ---------- versiones y actualizaciones ----------
+   Al arrancar, como mucho una vez al día, pregunta a GitHub cuál es la última versión publicada.
+   No manda nada tuyo: solo lee la página pública de la última versión del repositorio. */
+let VER='0.1.0',NEWV=null,ibHidden=false,autoChk=true,updBusy=false,updT=0;
+const REPO='github.com/thecodemansion/my-folder-size';
+const NOTES={
+ '0.1.0':['Primera versión: árbol de carpetas, mapa, ficheros más grandes y desglose por tipo.','Lectura directa de la MFT con administrador; recorrido con varios hilos sin él.','Limpiador de espacio: solo cachés, temporales y lo que Windows vuelve a crear.'],
+ '0.2.0':['El limpiador encuentra también la caché de Firefox y de Brave.','La lectura de la MFT es más rápida en discos NVMe.','Arreglado: el mapa no se actualizaba al borrar desde «Ficheros más grandes».']};
+const REL={v:'0.2.0',date:'15/12/2026',size:1.46*MB};
+const APPI='<svg viewBox="0 0 36 36"><rect x="2" y="2" width="19" height="32" rx="2" fill="#1e88d1"/><rect x="23" y="2" width="11" height="18" rx="2" fill="#e8742a"/><rect x="23" y="22" width="11" height="12" rx="2" fill="#2e9d5b"/></svg>';
+const DLI='<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8.3" fill="#0067c0"/><path d="M9 4.4v6.8M6 8.3l3 3 3-3M5.6 13.4h6.8" fill="none" stroke="#fff" stroke-width="1.5"/></svg>';
+const updbg=$('#updbg');
+function renderIbar(){
+ const b=$('#ibar'),on=!!NEWV&&!ibHidden;b.classList.toggle('on',on);
+ b.innerHTML=on?`${DLI}<span>Hay una versión nueva de MyFolderSize: <b>${NEWV.v}</b>. Tienes la ${VER}.</span><button class="btn sm" data-u="notes">Novedades</button><button class="btn sm pri" data-u="offer">Actualizar ahora</button><button class="btn sm" data-u="hide" title="Ocultar hasta la próxima versión" aria-label="Ocultar">✕</button>`:'';
+}
+const notesHTML=v=>`<ul class="notes">${NOTES[v].map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
+function updDlg(icon,h,t,btns){
+ $('#updI').innerHTML=icon;$('#updH').textContent=h;$('#updT').innerHTML=t;
+ $('#updF').innerHTML=btns.map(([id,l,c])=>`<button class="btn${c?' '+c:''}" data-u="${id}">${l}</button>`).join('');
+ updbg.classList.add('on');const f=$('#updF .btn.pri')||$('#updF .btn');if(f)f.focus();
+}
+function updClose(){if(updBusy)return;updbg.classList.remove('on');tree.focus()}
+function updOffer(){updDlg(DLI,`MyFolderSize ${NEWV.v} ya está disponible`,`<div class="meta2">Publicada el ${NEWV.date} · ${fmt(NEWV.size)} · tienes la ${VER}</div>${notesHTML(NEWV.v)}<div class="nt">Se descarga de GitHub, se comprueba que es exactamente el fichero publicado y MyFolderSize se reinicia solo. No hay que instalar nada.</div>`,[['go','Actualizar y reiniciar','pri'],['close','Ahora no']])}
+function updRun(){
+ updBusy=true;const t0=performance.now(),tot=NEWV.size;
+ const show=(h,line,p,cancel)=>{$('#updH').textContent=h;$('#updT').innerHTML=`<div class="meta2">MyFolderSize ${NEWV.v}</div><div class="ustep"><div class="pg"><i style="width:${(p*100).toFixed(1)}%"></i></div><div class="pgs">${line}</div></div>`;$('#updF').innerHTML=cancel?'<button class="btn" data-u="stop">Cancelar</button>':''};
+ const step=()=>{
+  const t=performance.now()-t0;
+  if(t<1800){const p=t/1800;show('Descargando la actualización…',`${nf1.format(tot*p/MB)} MB de ${nf1.format(tot/MB)} MB`,p*.85,true)}
+  else if(t<2500)show('Comprobando el fichero…','Se compara su huella SHA-256 con la publicada en GitHub.',.92,true);
+  else if(t<3300)show('Instalando…','Se cambia el programa y se vuelve a abrir. Es un momento.',1,false);
+  else{updBusy=false;updbg.classList.remove('on');VER=NEWV.v;NEWV=null;renderIbar();say(`MyFolderSize se ha actualizado a la ${VER}. Las novedades están en el menú ⋯.`);return}
+  updT=setTimeout(step,60);
+ };step();
+}
+function updCheck(){
+ say('Buscando actualizaciones…');
+ setTimeout(()=>{if(NEWV){ibHidden=false;renderIbar();say(`Hay una versión nueva: ${NEWV.v}.`);updOffer()}else{say(`MyFolderSize está al día: tienes la ${VER}.`);updDlg(APPI,'MyFolderSize está al día',`Tienes la versión ${VER}, que es la última publicada.`,[['close','Aceptar','pri']])}},700);
+}
+function moreAct(a){
+ if(a==='check')updCheck();
+ else if(a==='notes')updDlg(APPI,`Novedades de la versión ${VER}`,notesHTML(VER),[['close','Cerrar','pri']]);
+ else if(a==='auto'){autoChk=!autoChk;say(autoChk?'Se buscarán actualizaciones al arrancar, como mucho una vez al día.':'Ya no se buscarán actualizaciones al arrancar. Puedes hacerlo a mano desde el menú ⋯.')}
+ else if(a==='about')updDlg(APPI,`MyFolderSize ${VER}`,`<div>Analizador de espacio en disco para Windows, en C++ nativo.</div><div class="meta2">64 bits · compilado el 09/12/2026</div><div class="nt">Código fuente y versiones: <a class="lnk" data-u="repo">${REPO}</a></div>`,[['check','Buscar actualizaciones'],['close','Cerrar','pri']]);
+}
+$('#more').addEventListener('click',e=>{
+ e.stopPropagation();hideMenu();const b=e.currentTarget.getBoundingClientRect();
+ menu.innerHTML=[['check','','Buscar actualizaciones'],['notes','',`Novedades de la versión ${VER}`],0,['auto',autoChk?'✓':'','Buscar actualizaciones al arrancar'],0,['about','','Acerca de MyFolderSize']].map(o=>o?`<div class="mi" data-a="u:${o[0]}" role="menuitem"><span><span class="mk">${o[1]}</span>${o[2]}</span></div>`:'<hr>').join('');
+ menu.style.display='block';const mw=menu.offsetWidth;
+ menu.style.left=Math.max(4,Math.min(b.right-mw,innerWidth-mw-6))+'px';menu.style.top=(b.bottom+4)+'px';
+});
+document.addEventListener('click',e=>{
+ const u=e.target.closest('[data-u]');if(!u)return;const a=u.dataset.u;
+ if(a==='close')updClose();
+ else if(a==='offer')updOffer();
+ else if(a==='go')updRun();
+ else if(a==='check'){updbg.classList.remove('on');updCheck()}
+ else if(a==='notes'){const v=NEWV?NEWV.v:VER;updDlg(DLI,`Novedades de la versión ${v}`,notesHTML(v),NEWV?[['go','Actualizar y reiniciar','pri'],['close','Ahora no']]:[['close','Cerrar','pri']])}
+ else if(a==='hide'){ibHidden=true;renderIbar();say('Aviso oculto hasta que salga otra versión. Puedes actualizar desde el menú ⋯.')}
+ else if(a==='stop'){clearTimeout(updT);updBusy=false;updbg.classList.remove('on');say(`Actualización cancelada. Sigues con la ${VER}.`)}
+ else if(a==='repo')say('Abriría https://'+REPO+' en el navegador.');
+});
+$('#simUpd').addEventListener('click',()=>{NEWV=REL;ibHidden=false;renderIbar();say('Al arrancar, MyFolderSize ha visto en GitHub que hay una versión nueva.')});
+
+/* ---------- limpiador ----------
+   Solo sitios conocidos que Windows o los programas vuelven a crear. Nunca ficheros del usuario:
+   lo grande que solo decide él sale en el tercer grupo con «Mostrar en el árbol». */
+const CHK='<svg viewBox="0 0 12 12"><path d="M2.4 6.3l2.4 2.4 4.8-5.2" fill="none" stroke="#fff" stroke-width="1.7"/></svg>';
+const OKI='<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#0f7b0f"/><path d="M6.4 11.4l3 3 6.2-6.6" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+const UQ='Users\\usuario\\',LQ=UQ+'AppData\\Local\\';
+const CL=[
+ {id:'utemp',g:0,n:'Temporales de tu usuario',d:'Lo que dejan los programas en tu carpeta %TEMP%.',src:[[LQ+'Temp',.93,'%TEMP%  (C:\\Users\\usuario\\AppData\\Local\\Temp)']],rule:'Se dejan los de las últimas 24 horas ({keep}).',skip:.012},
+ {id:'wtemp',g:0,adm:1,n:'Temporales de Windows',d:'La carpeta C:\\Windows\\Temp.',src:[['Windows\\Temp',.9]],rule:'Se dejan los de las últimas 24 horas ({keep}).',skip:.02},
+ {id:'wu',g:0,adm:1,n:'Descargas de Windows Update',d:'Actualizaciones que ya están instaladas.',src:[['Windows\\SoftwareDistribution',.86,'C:\\Windows\\SoftwareDistribution\\Download']],rule:'Solo la carpeta Download: el historial de actualizaciones se queda. Si hay una actualización a medias, no se toca.'},
+ {id:'dumps',g:0,n:'Volcados de programas que se colgaron',d:'Ficheros .dmp que solo sirven para depurar cierres inesperados.',src:[[LQ+'CrashDumps',1]]},
+ {id:'wer',g:0,adm:1,n:'Informes de fallos del sistema',d:'Volcados del núcleo e informes de errores de Windows.',src:[['Windows\\LiveKernelReports',1]]},
+ {id:'web',g:0,n:'Caché de los navegadores',d:'Chrome y Edge. No toca historial, contraseñas ni sesiones.',use:'Chrome abierto',skip:.07,
+  src:[[LQ+'Google\\Chrome\\User Data',.62,'…\\Google\\Chrome\\User Data\\*\\Cache, Code Cache y GPUCache'],[LQ+'Microsoft',.25,'…\\Microsoft\\Edge\\User Data\\*\\Cache, Code Cache y GPUCache']],
+  rule:'Chrome está abierto: lo que esté usando se salta. Ciérralo antes si quieres limpiar más.'},
+ {id:'shader',g:0,n:'Caché de sombreadores',d:'NVIDIA, DirectX y Steam. Los juegos la vuelven a crear al arrancar.',src:[[LQ+'NVIDIA',.9,'…\\AppData\\Local\\NVIDIA\\DXCache y GLCache'],['Program Files (x86)\\Steam\\steamapps\\shadercache',1]],rule:'Los primeros minutos de cada juego pueden dar algún tirón mientras la rehace.'},
+ {id:'thumbs',g:0,n:'Miniaturas del Explorador',d:'Las vistas previas de fotos y vídeos. Se rehacen al abrir cada carpeta.',src:[[LQ+'Microsoft',.07,'…\\Microsoft\\Windows\\Explorer\\thumbcache_*.db']],skip:.05},
+ {id:'bin',g:1,n:'Vaciar la papelera',d:'Lo que hay en ella dejará de poder recuperarse.',src:[['$Recycle.Bin\\S-1-5-21-3623811015-3361044348-30300820-1001',1,'C:\\$Recycle.Bin (la de tu usuario)']]},
+ {id:'dev',g:1,n:'Cachés de programación',d:'npm, Gradle, Unity, NuGet y pip. Se vuelven a descargar cuando hagan falta.',
+  src:[[LQ+'npm-cache',1],[UQ+'.gradle',.78,'C:\\Users\\usuario\\.gradle\\caches'],[LQ+'Unity',.8,'C:\\Users\\usuario\\AppData\\Local\\Unity\\cache'],[UQ+'.nuget',1,'C:\\Users\\usuario\\.nuget\\packages'],[LQ+'pip',1]],
+  rule:'Solo las cachés globales: tus proyectos no se tocan. La próxima compilación de cada uno tardará más.'},
+ {id:'hiber',g:1,adm:1,n:'Desactivar la hibernación',d:'Borra hiberfil.sys. Pierdes «Hibernar» y el inicio rápido de Windows.',src:[['hiberfil.sys',1,'C:\\hiberfil.sys']],rule:'Es lo mismo que «powercfg /h off». Se vuelve a activar con «powercfg /h on».'},
+ {id:'rp',g:1,adm:1,n:'Puntos de restauración antiguos',d:'Instantáneas del sistema. Se queda la más reciente.',src:[['System Volume Information',.79,'C:\\System Volume Information (instantáneas de volumen)']],rule:'Se queda el punto de restauración más reciente ({keep}).'},
+ {id:'sxs',g:1,adm:1,est:1,n:'Componentes viejos de Windows',d:'Versiones antiguas que guarda WinSxS. Tarda unos minutos.',src:[['Windows\\WinSxS',.18,'C:\\Windows\\WinSxS (componentes sustituidos)']],rule:'Es lo mismo que «DISM /Online /Cleanup-Image /StartComponentCleanup». Después ya no se pueden desinstalar las actualizaciones instaladas. La cifra es una estimación.'}
+];
+const CLG=[['Se vuelve a crear solo','marcado de entrada'],['Revisa antes de marcarlo','sin marcar'],['Ocupan mucho, pero eso lo decides tú','aquí no se borra: míralo en el árbol']];
+const CLINFO=[
+ {n:'Disco de Docker',p:LQ+'Docker\\wsl\\disk\\docker_data.vhdx',d:'No encoge solo al borrar imágenes: límpialo y compáctalo desde Docker.'},
+ {n:'Library de juego-unity',p:'MEGA\\PROYECTOS\\juego-unity\\Library',d:'Unity la vuelve a generar al abrir el proyecto, pero tarda un buen rato.'},
+ {n:'Instaladores e ISO en Descargas',p:UQ+'Downloads',ext:'iso exe msi',d:'Si ya instalaste el programa, el instalador sobra.'},
+ {n:'Emuladores de Android',p:UQ+'.android\\avd',d:'Bórralos desde Android Studio si ya no los usas.'},
+ {n:'Unity 2021.3.45f1',p:'Program Files\\Unity\\Hub\\Editor\\2021.3.45f1',d:'Versión antigua del editor: desinstálala desde Unity Hub si no la usas.'}
+];
+const clbg=$('#clbg'),clList=$('#clList');
+let clState='',clOpen=new Set(),clFo=0,clRes=null,clStop=false,clTimers=[];
+function byPath(p){let nd=root;for(const part of p.split('\\')){nd=nd.x.find(c=>c.n===part);if(!nd)return null}return nd}
+const clCan=c=>!c.blocked&&!c.empty&&!c.unk;
+function clAnalyze(){
+ for(const c of CL){
+  c.items=c.src.map(([p,fr,lab])=>{const nd=byPath(p),deny=!!nd&&!!(nd.fl&FL.DENY),ok=nd&&!deny,a=ok?Math.round(nd.a*fr):0;return{nd,deny,lab:lab||'C:\\'+p,a,f:ok?Math.max(nd.dir?0:1,Math.round(nd.f*fr)):0,keep:ok?nd.a-a:0}});
+  c.a=c.items.reduce((t,i)=>t+i.a,0);c.f=c.items.reduce((t,i)=>t+i.f,0);
+  c.unk=c.items.some(i=>i.deny);c.blocked=!!c.adm&&mode!=='mft';c.empty=!c.unk&&c.a<MB;
+  c.on=c.g===0&&clCan(c);c.ready=false;c.st='';c.done=null;c.p=0;
+ }
+ for(const o of CLINFO){
+  const nd=o.nd=byPath(o.p);o.a=0;o.f=0;if(!nd)continue;
+  if(o.ext){const ex=o.ext.split(' ');for(const c of nd.x)if(!c.dir&&ex.includes(extOf(c.n))){o.a+=c.a;o.f++}}
+  else{o.a=nd.a;o.f=nd.dir?nd.f:1}
+ }
+}
+function clIcon(c){return c.id==='bin'?BIN.replace('<svg','<svg class="ic"'):c.id==='hiber'?IC_F(CATS.sys[1],''):IC_DIR.replace('%H','')}
+function clNote(c){
+ if(c.st==='wait')return '<span class="pth">En cola</span>';
+ if(c.st==='run')return `<span class="mini"><i style="width:${(c.p*100).toFixed(0)}%"></i></span><span>${c.id==='sxs'?'DISM trabajando…':'Limpiando…'}</span>`;
+ if(c.st==='done')return `<span class="okt">✓ ${fmt(c.done.a)}</span>${c.done.sk?`<span class="pth">· ${num(c.done.sk)} en uso</span>`:''}`;
+ if(c.st==='stop')return '<span class="pth">No se ha tocado</span>';
+ const t=[];
+ if(c.blocked)t.push(`<span class="t2 adm">${SHIELD}Necesita admin</span>`);
+ else if(c.ready&&c.empty)t.push('<span class="pth">Nada que borrar</span>');
+ if(c.use&&!c.blocked)t.push(`<span class="t2 use">${c.use}</span>`);
+ if(c.est&&!c.blocked)t.push('<span class="t2 est">estimado</span>');
+ return t.join('');
+}
+function clRender(){
+ const busy=clState==='running'||clState==='done';
+ let h='<div class="ch cgrid"><div class="k-q">Qué se borra</div><div class="num k-fi">Ficheros</div><div class="num">Tamaño</div><div>Notas</div></div>';
+ for(let g=0;g<3;g++){
+  h+=`<div class="cgh"><span>${CLG[g][0]}</span><span class="gs">${CLG[g][1]}</span>${g<2&&!busy?`<span class="gl"><a data-all="1" data-g="${g}">Marcar todo</a> · <a data-all="0" data-g="${g}">Ninguno</a></span>`:''}</div>`;
+  if(g===2){
+   CLINFO.forEach((o,i)=>{if(!o.nd||!o.a)return;h+=`<div class="cr cgrid"><div class="k-lead2"></div><div class="k-ic">${o.nd.dir?IC_DIR.replace('%H',''):IC_F(CATS.vdisk[1],'')}</div><div class="cn"><b>${esc(o.n)}</b><div class="ds" title="${esc(o.d)}">${esc(o.d)}</div></div><div class="num k-fi">${num(o.f)}</div><div class="num">${fmt(o.a)}</div><div class="cnote">${busy&&clState==='running'?'':`<button class="btn sm" data-show="${i}">Mostrar en el árbol</button>`}</div></div>`});
+   continue;
+  }
+  CL.forEach((c,i)=>{
+   if(c.g!==g)return;
+   const can=clCan(c),size=!c.ready?'<span class="pth">calculando…</span>':c.unk?'—':fmt(c.a);
+   h+=`<div class="cr cgrid${can?'':' off'}${i===clFo?' fo':''}" data-c="${i}"><div class="ckc"><span class="ck${c.on?' on':''}${can&&!busy?'':' dis'}">${c.on?CHK:''}</span></div><div><span class="tw" data-x="1">${clOpen.has(c.id)?CHD:CHR}</span></div><div class="k-ic">${clIcon(c)}</div><div class="cn"><b>${esc(c.n)}</b><div class="ds" title="${esc(c.d)}">${esc(c.d)}</div></div><div class="num k-fi">${c.ready&&!c.unk&&c.f?num(c.f):''}</div><div class="num">${size}</div><div class="cnote">${clNote(c)}</div></div>`;
+   if(!clOpen.has(c.id))return;
+   if(c.rule)h+=`<div class="cd cgrid rule"><div class="k-lead"></div><div class="k-rule">${esc(c.rule.replace(' ({keep})',c.items[0].keep?` (${fmt(c.items[0].keep)})`:''))}</div></div>`;
+   for(const it of c.items)h+=`<div class="cd cgrid"><div class="k-lead"></div><div class="pth2" title="${esc(it.lab)}">${esc(it.lab)}</div><div class="num k-fi">${it.deny?'':num(it.f)}</div><div class="num">${it.deny?'—':fmt(it.a)}</div><div>${it.deny?'sin acceso':''}</div></div>`;
+  });
+ }
+ clList.innerHTML=h;clHead();clFoot();
+}
+function clHead(){
+ const av=CL.filter(clCan),all=av.reduce((t,c)=>t+c.a,0);
+ const m=clState==='done'?0:av.filter(c=>c.on&&c.st!=='done').reduce((t,c)=>t+c.a,0),free=TOTAL-USED,keep=USED-m;
+ let h2,sub;
+ if(clState==='analyzing'){h2='Buscando qué se puede borrar…';sub=`Mirando ${CL.length} sitios conocidos de C:.`}
+ else if(clState==='running'){h2='Limpiando C:…';sub='Lo que esté en uso se salta sin tocarlo. Puedes detenerlo: para al acabar la categoría que esté limpiando.'}
+ else if(clState==='done'){h2=OKI+'Liberados '+fmt(clRes.a);sub=`Libre en C: ${fmt(clRes.free0)} → ${fmt(free)}.`+(clRes.sk?` Se han saltado ${num(clRes.sk)} ficheros en uso (${fmt(clRes.ska)}): cierra esos programas y vuelve a probar.`:'')+(clRes.stopped?' Lo has detenido antes de acabar.':'')}
+ else{h2=`Puedes liberar hasta ${fmt(all)} en C:`;sub='Solo cachés, temporales y cosas que Windows o los programas vuelven a crear. Tus ficheros no se tocan.'}
+ $('#clH').innerHTML=h2;$('#clSub').textContent=sub;
+ $('#clVb').innerHTML=`<i class="u" style="width:${(keep/TOTAL*100).toFixed(2)}%"></i><i class="g" style="width:${(m/TOTAL*100).toFixed(2)}%"></i>`;
+ $('#clLeg').innerHTML=`<span><i class="sw" style="background:#1e88d1"></i>Ocupado ${fmt(keep)}</span>`+(m?`<span><i class="sw" style="background:#2e9d5b"></i>Se liberará ${fmt(m)}</span>`:'')+`<span><i class="sw" style="background:#e9e9e9;box-shadow:inset 0 0 0 1px #c8c8c8"></i>Libre ${fmt(free)}</span>`+(m?`<span>Libre después: <b>${fmt(free+m)}</b></span>`:'');
+ const bl=CL.filter(c=>c.blocked),bla=bl.reduce((t,c)=>t+c.a,0),adm=$('#clAdm');
+ adm.classList.toggle('on',bl.length>0&&clState!=='done');
+ adm.innerHTML=`<span>Sin administrador solo se limpia lo de tu usuario. Hay ${bl.length} categorías del sistema${bla?`, con al menos ${fmt(bla)},`:''} que necesitan permisos.</span><button class="btn sm" id="clElev">${SHIELD}Reiniciar como admin</button>`;
+}
+function clFoot(){
+ const s=CL.filter(c=>c.on&&clCan(c)),m=s.reduce((t,c)=>t+c.a,0),f=s.reduce((t,c)=>t+c.f,0);
+ let h;
+ if(clState==='running'){const k=s.filter(c=>c.st==='done').length,cur=s.find(c=>c.st==='run');h=`<div class="cpw"><div class="pg"><i id="clPgB" style="width:${((k+(cur?cur.p:0))/s.length*100).toFixed(1)}%"></i></div><div class="pgs" id="clPgS">${cur?`Limpiando ${k+1} de ${s.length}: ${esc(cur.n)}`:'Terminando…'} · ${fmt(clRes.a)} liberados</div></div><button class="btn" id="clStop"${clStop?' disabled':''}>${clStop?'Deteniendo…':'Detener'}</button>`}
+ else if(clState==='done')h='<div class="sum">Lo borrado no pasa por la papelera. El árbol y el mapa ya están al día.</div><button class="btn pri" id="clClose">Cerrar</button>';
+ else h=`<div class="sum">${clState==='analyzing'?'Calculando…':`Marcado: <b>${fmt(m)}</b> en ${s.length} de ${CL.filter(clCan).length} categorías, unos ${num(f)} ficheros`}</div><button class="btn pri" id="clGo"${m&&clState==='ready'?'':' disabled'}>Limpiar${m?' '+fmt(m):''}</button><button class="btn" id="clClose">Cerrar</button>`;
+ $('#clFoot').innerHTML=h;
+}
+function clShow(){
+ if(scanning||!root)return;hideMenu();tip.style.display='none';
+ for(const t of clTimers)clearTimeout(t);clTimers=[];
+ clAnalyze();clState='analyzing';clOpen=new Set();clFo=0;clRes=null;
+ clbg.classList.add('on');clRender();clList.scrollTop=0;clList.focus();
+ CL.forEach((c,i)=>clTimers.push(setTimeout(()=>{c.ready=true;if(i===CL.length-1)clState='ready';clRender()},160+i*55)));
+}
+function clClose(){if(clState==='running')return;for(const t of clTimers)clearTimeout(t);clTimers=[];clbg.classList.remove('on');tree.focus()}
+function clConfirm(){
+ const s=CL.filter(c=>c.on&&clCan(c)),m=s.reduce((t,c)=>t+c.a,0),f=s.reduce((t,c)=>t+c.f,0),x=[];
+ if(s.some(c=>c.id==='bin'))x.push('Se vaciará la papelera.');
+ if(s.some(c=>c.id==='hiber'))x.push('Se desactivará la hibernación.');
+ if(s.some(c=>c.id==='rp'))x.push('Se borrarán los puntos de restauración, menos el último.');
+ if(s.some(c=>c.id==='sxs'))x.push('Ya no podrás desinstalar las actualizaciones instaladas.');
+ ask({icon:WARN,h:`¿Borrar ${fmt(m)} para siempre?`,t:`${s.length===1?'Una categoría':s.length+' categorías'}, unos ${num(f)} ficheros.`+(x.length?'<br>'+x.join('<br>'):''),
+  n:'No pasa por la papelera y no se puede deshacer. Lo que esté en uso se salta sin tocarlo.',ok:'Limpiar',danger:true,back:clList},clRun);
+}
+/* borrar de verdad en el modelo: encoge o quita los nodos y sube la diferencia hasta la raíz */
+function clFix(nd,to,gone){if(sel&&isUnder(sel,nd)&&(gone||sel!==nd))sel=to;if(zoom&&isUnder(zoom,nd)&&(gone||zoom!==nd))zoom=to}
+function clShrink(nd,bytes){
+ if(bytes<=0)return;
+ if(!nd.dir){const par=nd.p;gen(par);let j=par.c.indexOf(nd);if(j>=0)par.c.splice(j,1);j=par.x.indexOf(nd);if(j>=0)par.x.splice(j,1);for(let q=par;q;q=q.p){q.s-=nd.s;q.a-=nd.a;q.f-=nd.f}USED-=nd.a;clFix(nd,par,true);return}
+ const keep=Math.max(0,1-bytes/Math.max(1,nd.a)),os=nd.s,oa=nd.a,of=nd.f,od=nd.d;
+ if(keep<.002){nd.x=[];nd.rs=0;nd.rf=0}else{nd.rs=Math.round(nd.rs*keep);nd.rf=nd.rs?Math.max(1,Math.round(nd.rf*keep)):0}
+ nd.c=null;
+ let s=nd.rs,a=nd.rs?Math.round(nd.rs*af(nd.k)):0,f=nd.rf,d=estD(nd.rf);
+ for(const x of nd.x){s+=x.s;a+=x.a;f+=x.f;d+=x.dir?x.d+1:0}
+ nd.s=s;nd.a=a;nd.f=f;nd.d=d;
+ for(let q=nd.p;q;q=q.p){q.s-=os-s;q.a-=oa-a;q.f-=of-f;q.d-=od-d}
+ USED-=oa-a;clFix(nd,nd,false);
+}
+function clApply(c){
+ const sk=c.skip||0;let a=0;
+ for(const it of c.items){if(!it.nd||it.deny)continue;const u=USED;clShrink(it.nd,Math.round(it.a*(1-sk)));a+=u-USED}
+ const skf=Math.round(c.f*sk);c.done={a,sk:skf};c.st='done';clRes.a+=a;clRes.sk+=skf;clRes.ska+=Math.round(c.a*sk);
+}
+function clRun(){
+ const todo=CL.filter(c=>c.on&&clCan(c));if(!todo.length)return;
+ clState='running';clStop=false;clRes={free0:TOTAL-USED,a:0,sk:0,ska:0,stopped:false};
+ for(const c of todo){c.st='wait';c.p=0}
+ let k=0;
+ const next=()=>{
+  if(k>=todo.length||clStop){for(const c of todo)if(c.st==='wait')c.st='stop';clRes.stopped=k<todo.length;clFinish();return}
+  const c=todo[k],i=CL.indexOf(c),dur=c.id==='sxs'?3400:Math.min(1900,380+c.a/GB*50),t0=performance.now();
+  c.st='run';clRender();
+  const tick=()=>{
+   c.p=Math.min(1,(performance.now()-t0)/dur);
+   const el=clList.querySelector(`.cr[data-c="${i}"] .cnote`);if(el)el.innerHTML=clNote(c);
+   const b=$('#clPgB');if(b)b.style.width=((k+c.p)/todo.length*100).toFixed(1)+'%';
+   if(c.p<1){clTimers.push(setTimeout(tick,70));return}
+   clApply(c);k++;next();
+  };
+  tick();
+ };
+ clRender();next();
+}
+function clFinish(){clState='done';domMemo.clear();renderAll(false);clRender();say(`Limpieza terminada: liberados ${fmt(clRes.a)}${clRes.sk?`; ${num(clRes.sk)} ficheros en uso se han saltado`:''}.`)}
+$('#clean').addEventListener('click',clShow);
+$('#clX').addEventListener('click',clClose);
+$('#clAdm').addEventListener('click',e=>{if(e.target.closest('#clElev'))uac()});
+$('#clFoot').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.id==='clClose')clClose();else if(b.id==='clGo')clConfirm();
+ else if(b.id==='clStop'){clStop=true;b.disabled=true;b.textContent='Deteniendo…'}
+});
+clList.addEventListener('click',e=>{
+ const sh=e.target.closest('[data-show]');if(sh){const o=CLINFO[+sh.dataset.show];if(clState==='running'||!o.nd)return;clClose();reveal(o.nd);return}
+ if(clState==='running')return;
+ const lk=e.target.closest('[data-all]');if(lk){if(clState!=='ready')return;for(const c of CL)if(c.g===+lk.dataset.g&&clCan(c))c.on=lk.dataset.all==='1';clRender();return}
+ const r=e.target.closest('.cr[data-c]');if(!r)return;const i=+r.dataset.c,c=CL[i];clFo=i;
+ if(e.target.closest('[data-x]'))clOpen.has(c.id)?clOpen.delete(c.id):clOpen.add(c.id);
+ else if(clState==='ready'&&clCan(c))c.on=!c.on;
+ clRender();
+});
+clList.addEventListener('keydown',e=>{
+ if(clState==='running')return;const k=e.key,c=CL[clFo];
+ if(k==='ArrowDown')clFo=Math.min(CL.length-1,clFo+1);
+ else if(k==='ArrowUp')clFo=Math.max(0,clFo-1);
+ else if(k===' '){if(clState==='ready'&&clCan(c))c.on=!c.on}
+ else if(k==='ArrowRight')clOpen.add(c.id);
+ else if(k==='ArrowLeft')clOpen.delete(c.id);
+ else return;
+ e.preventDefault();clRender();const r=clList.querySelector('.cr.fo');if(r)r.scrollIntoView({block:'nearest'});
 });
 
 /* ---------- separador ---------- */

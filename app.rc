@@ -1,11 +1,15 @@
 #pragma code_page(65001)
 #include <windows.h>
+#include "version.h"
 
 IDI_APP ICON "app.ico"
+IDI_BROOM ICON "res/broom.ico"
+// Las novedades de cada versión, para «Novedades de la versión…»
+IDR_CHANGELOG RCDATA "CHANGELOG.md"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION MFS_VERSION_MAJOR,MFS_VERSION_MINOR,MFS_VERSION_PATCH,0
+ PRODUCTVERSION MFS_VERSION_MAJOR,MFS_VERSION_MINOR,MFS_VERSION_PATCH,0
  FILEFLAGSMASK 0x3fL
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
@@ -14,11 +18,14 @@ BEGIN
   BEGIN
     BLOCK "0c0a04b0"
     BEGIN
+      VALUE "CompanyName", "thecodemansion"
       VALUE "FileDescription", "MyFolderSize: dónde está ocupado el disco"
-      VALUE "FileVersion", "1.0.0.0"
-      VALUE "ProductName", "MyFolderSize"
-      VALUE "ProductVersion", "1.0.0.0"
+      VALUE "FileVersion", MFS_VERSION_STR
+      VALUE "InternalName", "MyFolderSize"
+      VALUE "LegalCopyright", "github.com/thecodemansion/my-folder-size"
       VALUE "OriginalFilename", "MyFolderSize.exe"
+      VALUE "ProductName", "MyFolderSize"
+      VALUE "ProductVersion", MFS_VERSION_STR
     END
   END
   BLOCK "VarFileInfo"

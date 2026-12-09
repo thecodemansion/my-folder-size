@@ -20,11 +20,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     int argc = 0;
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::wstring target;
-    bool noAdmin = false, triedElev = false;
+    bool noAdmin = false, triedElev = false, updated = false;
     for (int i = 1; i < argc; ++i) {
         std::wstring a = argv[i];
         if (a == L"--no-admin") noAdmin = true;
         else if (a == L"--elevated") triedElev = true;
+        else if (a == L"--clean") g.openCleanAfterScan = true;  // abrir el limpiador al acabar el escaneo
+        else if (a == L"--updated") updated = true;             // recién actualizado: lo dice al acabar el escaneo
         else if (a == L"--mode" && i + 1 < argc) {
             std::wstring m = argv[++i];
             g.forceMode = m == L"walk" ? ScanMode::Walk : m == L"mft" ? ScanMode::Mft : ScanMode::Auto;
@@ -43,7 +45,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     g.elevated = IsElevated();
     std::wstring startMsg;
     if (!g.elevated && !noAdmin && !triedElev && g.forceMode != ScanMode::Walk && WantsMft(target)) {
-        if (RelaunchElevated(target)) return 0;
+        if (RelaunchElevated(target, g.openCleanAfterScan ? L"--clean" : L"")) return 0;
         startMsg = GetLastError() == ERROR_CANCELLED
                        ? L"Sigues en modo normal: las carpetas protegidas salen como «sin acceso»."
                        : L"No se ha podido reiniciar como administrador: se escanea en modo normal.";
@@ -57,10 +59,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     g.inst = inst;
     HWND hwnd = CreateMainWindow(inst, target, startMsg);
     if (!hwnd) return 1;
+    UpdateStartup(updated);
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        if (msg.message == WM_KEYDOWN) {
+        // El limpiador es modal: sus teclas (Tab, Intro, Esc) van a él y los atajos de la principal no se usan
+        if (g.cleanWnd && IsDialogMessageW(g.cleanWnd, &msg)) continue;
+        if (!g.cleanWnd && msg.message == WM_KEYDOWN) {
             const bool ctrl = GetKeyState(VK_CONTROL) < 0;
             if (msg.wParam == VK_F5) {
                 SendMessageW(hwnd, WM_COMMAND, ID_SCAN, 0);

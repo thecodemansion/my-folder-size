@@ -10,8 +10,9 @@
 
 constexpr UINT WM_APP_SCANDONE = WM_APP + 1;  // lParam = ScanResult*
 constexpr UINT WM_APP_SUBDONE = WM_APP + 2;   // lParam = SubResult*
+constexpr UINT WM_APP_UPDCHECK = WM_APP + 3;  // wParam = a mano, lParam = ReleaseInfo* (update.h)
 
-enum CtrlId { ID_COMBO = 100, ID_SCAN, ID_PICK, ID_CANCEL, ID_ELEV, ID_TREE, ID_TOP, ID_TYPES, ID_STATUS, ID_MAP };
+enum CtrlId { ID_COMBO = 100, ID_SCAN, ID_PICK, ID_CANCEL, ID_ELEV, ID_TREE, ID_TOP, ID_TYPES, ID_STATUS, ID_MAP, ID_CLEAN, ID_MORE, ID_UPD_NOTES, ID_UPD_GO, ID_UPD_HIDE };
 enum MenuCmd { CMD_EXPLORER = 1, CMD_OPEN, CMD_COPY, CMD_RECYCLE, CMD_DELETE, CMD_RESCAN, CMD_SHOWMAP, CMD_PROPS, CMD_ELEVATE };
 
 struct ScanResult {
@@ -32,7 +33,10 @@ struct Row {
 
 struct App {
     HINSTANCE inst{};
-    HWND hwnd{}, combo{}, btnScan{}, btnPick{}, btnCancel{}, btnElev{};
+    HWND hwnd{}, combo{}, btnScan{}, btnPick{}, btnCancel{}, btnElev{}, btnClean{}, btnMore{};
+    HWND btnUpdNotes{}, btnUpdGo{}, btnUpdHide{};  // aviso de versión nueva
+    HWND cleanWnd{};                               // ventana del limpiador, si está abierta
+    HICON broom{};
     HWND list{}, map{}, topList{}, typeList{}, status{}, overlay{}, overlayR{};
     HFONT font{}, fontBold{}, fontItalic{}, fontBig{}, fontIcon{}, fontIconBig{};
     UINT dpi = 96;
@@ -74,6 +78,9 @@ struct App {
     int iconFolder = 0, iconFile = 0, iconDrive = -1;
     std::vector<int> extIcon;
     std::wstring statusMsg;
+    bool openCleanAfterScan = false;  // --clean: abrir el limpiador al acabar el primer escaneo
+    std::wstring noteAfterScan;       // se añade al mensaje de fin del escaneo
+    std::wstring subDoneMsg;          // se enseña al acabar los reescaneos en cola (en vez de uno por carpeta)
 };
 extern App g;
 
@@ -101,7 +108,7 @@ void UpdateStatusBar();
 void RefreshVolume();
 void SelectNode(uint32_t node, bool reveal);
 void ShowTab(int t);
-bool RelaunchElevated(const std::wstring& target);
+bool RelaunchElevated(const std::wstring& target, const std::wstring& extra = L"");
 int IconFor(uint32_t node);
 std::wstring Explain(uint32_t node);
 std::wstring DisplayName(uint32_t node);
@@ -109,6 +116,21 @@ void Fill(HDC dc, const RECT& r, COLORREF c);
 void Frame(HDC dc, const RECT& r, COLORREF c);
 void PaintText(HDC dc, const std::wstring& s, RECT rc, UINT fmt, COLORREF color, HFONT font = nullptr);
 int TextWidth(HDC dc, const std::wstring& s, HFONT font);
+
+// ui_clean.cpp
+void CleanOpen();
+
+// ui_update.cpp
+void UpdateCreate();
+void UpdateStartup(bool justUpdated);
+void UpdateCheck(bool manual);
+void UpdateOnCheckDone(WPARAM manual, LPARAM result);
+void UpdateShowMenu();
+void UpdateOnCommand(int id);
+int UpdateBarH();
+void UpdateLayoutBar(int y, int width);
+void UpdatePaintBar(HDC dc, int y, int width);
+HBRUSH UpdateBarBrush(HWND ctl);
 
 // ui_tree.cpp
 void TreeCreate();

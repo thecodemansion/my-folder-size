@@ -1,5 +1,0 @@
-C:/MEGA/PROYECTOS/mya-folder-size/build/CMakeFiles/mfscore.dir
-C:/MEGA/PROYECTOS/mya-folder-size/build/CMakeFiles/MyFolderSize.dir
-C:/MEGA/PROYECTOS/mya-folder-size/build/CMakeFiles/mfs.dir
-C:/MEGA/PROYECTOS/mya-folder-size/build/CMakeFiles/ALL_BUILD.dir
-C:/MEGA/PROYECTOS/mya-folder-size/build/CMakeFiles/ZERO_CHECK.dir

@@ -15,6 +15,7 @@ constexpr UINT_PTR kTimerProgress = 1;
 HBRUSH gWinBrush;
 
 int ToolH() { return S(46); }
+int TopH() { return ToolH() + 1 + UpdateBarH(); }  // donde empiezan los paneles (bajo el aviso de versión nueva)
 int TabsH() { return S(38); }
 int BarH() { return S(39); }
 
@@ -60,8 +61,15 @@ void CreateFonts() {
 }
 
 void ApplyFonts() {
-    for (HWND h : {g.combo, g.btnScan, g.btnPick, g.btnCancel, g.btnElev, g.status})
+    for (HWND h : {g.combo, g.btnScan, g.btnPick, g.btnCancel, g.btnElev, g.btnClean, g.btnUpdNotes, g.btnUpdGo, g.status})
         if (h) SendMessageW(h, WM_SETFONT, (WPARAM)g.font, TRUE);
+    if (g.btnMore) SendMessageW(g.btnMore, WM_SETFONT, (WPARAM)g.fontIconBig, TRUE);
+    if (g.btnUpdHide) SendMessageW(g.btnUpdHide, WM_SETFONT, (WPARAM)g.fontIcon, TRUE);
+    if (g.btnClean) {
+        if (g.broom) DestroyIcon(g.broom);
+        g.broom = (HICON)LoadImageW(g.inst, L"IDI_BROOM", IMAGE_ICON, S(16), S(16), 0);
+        SendMessageW(g.btnClean, BM_SETIMAGE, IMAGE_ICON, (LPARAM)g.broom);
+    }
     for (HWND h : {g.list, g.topList, g.typeList})
         if (h) SendMessageW(h, WM_SETFONT, (WPARAM)g.font, TRUE);
     if (g.combo) SendMessageW(g.combo, CB_SETITEMHEIGHT, (WPARAM)-1, S(24));
@@ -100,6 +108,7 @@ void UpdateButtons() {
     EnableWindow(g.btnPick, !g.scanning);
     EnableWindow(g.combo, !g.scanning);
     EnableWindow(g.btnCancel, g.scanning);
+    EnableWindow(g.btnClean, !g.scanning);
     ShowWindow(g.btnElev, g.elevated ? SW_HIDE : SW_SHOW);
 }
 
@@ -161,12 +170,15 @@ void Layout() {
     const int ch = cr.bottom - cr.top;
     MoveWindow(g.combo, x, (ToolH() - ch) / 2, S(290), ch + S(300), TRUE);
     x += S(290) + S(8);
-    for (HWND b : {g.btnScan, g.btnPick, g.btnCancel}) {
-        int w = ButtonWidth(b, S(28));
+    for (HWND b : {g.btnScan, g.btnPick, g.btnCancel, g.btnClean}) {
+        int w = ButtonWidth(b, b == g.btnClean ? S(52) : S(28));
         MoveWindow(b, x, by, w, bh, TRUE);
         x += w + S(6);
     }
     int xr = W - S(10);
+    xr -= S(40);
+    MoveWindow(g.btnMore, xr, by, S(40), bh, TRUE);
+    xr -= S(8);
     if (!g.elevated) {
         int w = ButtonWidth(g.btnElev, S(48));
         xr -= w;
@@ -181,8 +193,11 @@ void Layout() {
         g.rcPill = {std::max(x + S(8), xr - tw), (ToolH() - ph) / 2, xr, (ToolH() - ph) / 2 + ph};
     }
 
+    // Aviso de versión nueva
+    UpdateLayoutBar(ToolH() + 1, W);
+
     // Panel izquierdo, separador y panel derecho
-    const int top = ToolH() + 1, bottom = H - sh;
+    const int top = TopH(), bottom = H - sh;
     const int lw = std::clamp((int)std::lround(W * g.splitFrac), S(320), std::max(S(320), W - S(340)));
     MoveWindow(g.list, 0, top, lw, bottom - top, TRUE);
     MoveWindow(g.overlay, 0, top, lw, bottom - top, TRUE);
@@ -243,13 +258,15 @@ void PaintMain(HDC dc, const RECT& rc) {
         PaintText(dc, PillText(), t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, fg, g.fontBold);
     }
 
+    UpdatePaintBar(dc, ToolH() + 1, rc.right);
+
     // Separador
     Fill(dc, g.rcSplit, kWin);
     Fill(dc, {g.rcSplit.left, g.rcSplit.top, g.rcSplit.left + 1, g.rcSplit.bottom}, kLine2);
     Fill(dc, {g.rcSplit.right - 1, g.rcSplit.top, g.rcSplit.right, g.rcSplit.bottom}, kLine2);
 
     // Pestañas
-    const int top = ToolH() + 1;
+    const int top = TopH();
     const int lineY = top + TabsH();
     Fill(dc, {g.rcSplit.right, lineY, rc.right, lineY + 1}, kLine2);
     for (int i = 0; i < 3; ++i) {
@@ -397,6 +414,10 @@ void OnScanDone(ScanResult* raw) {
     KillTimer(g.hwnd, kTimerProgress);
     ShowOverlays(false);
     UpdateButtons();
+    if (g.openCleanAfterScan) {
+        g.openCleanAfterScan = false;
+        PostMessageW(g.hwnd, WM_COMMAND, ID_CLEAN, 0);
+    }
     if (!r->tree) {
         if (cancelled) SetStatus(g.tree ? L"Escaneo cancelado. Se mantiene el resultado anterior." : L"Escaneo cancelado.");
         else SetStatus(L"No se ha podido escanear " + r->target + L": " + r->err);
@@ -433,6 +454,14 @@ void OnScanDone(ScanResult* raw) {
     else if (!g.elevated && g.tree->isVolume)
         msg = L"Escaneo terminado en modo normal: hay carpetas sin acceso y más espacio sin contabilizar.";
     else msg = L"Escaneo terminado en " + FmtSecs(g.tree->seconds) + L".";
+    if (!g.subDoneMsg.empty()) {  // el limpiador ha pedido reescanear la raíz: se enseña su resultado
+        msg = g.subDoneMsg;
+        g.subDoneMsg.clear();
+    }
+    if (!g.noteAfterScan.empty()) {
+        msg += L" " + g.noteAfterScan;
+        g.noteAfterScan.clear();
+    }
     SetStatus(msg);
     Layout();
     SetFocus(g.list);
@@ -456,7 +485,7 @@ void OnSubDone(SubResult* raw) {
         RefreshVolume();
         OnTreeChanged();
         const uint64_t after = t.nodes[r->node].size;
-        if (r->node != t.bin)
+        if (r->node != t.bin && g.subDoneMsg.empty())
             SetStatus(L"Reescaneada " + path + L": " + FmtSize(after) +
                       (after == before ? L", sin cambios." : L" (antes " + FmtSize(before) + L")."));
     } else if (!r->tree && r->gen == g.gen) {
@@ -466,6 +495,9 @@ void OnSubDone(SubResult* raw) {
         uint32_t n = g.subQueue.front();
         g.subQueue.erase(g.subQueue.begin());
         StartSubScan(n);
+    } else if (!g.subDoneMsg.empty()) {
+        SetStatus(g.subDoneMsg);
+        g.subDoneMsg.clear();
     }
 }
 
@@ -545,6 +577,7 @@ LRESULT CALLBACK MainProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         }
         case WM_CTLCOLORBTN:
         case WM_CTLCOLORSTATIC:
+            if (HBRUSH br = UpdateBarBrush((HWND)lp)) return (LRESULT)br;
             SetBkColor((HDC)wp, kWin);
             return (LRESULT)gWinBrush;
         case WM_COMMAND:
@@ -558,6 +591,11 @@ LRESULT CALLBACK MainProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                     break;
                 }
                 case ID_PICK: PickFolder(); break;
+                case ID_CLEAN: CleanOpen(); break;
+                case ID_MORE: UpdateShowMenu(); break;
+                case ID_UPD_NOTES:
+                case ID_UPD_GO:
+                case ID_UPD_HIDE: UpdateOnCommand(LOWORD(wp)); break;
                 case ID_CANCEL:
                     if (g.scanning && g.prog) {
                         g.prog->cancel = true;
@@ -660,6 +698,9 @@ LRESULT CALLBACK MainProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_APP_SUBDONE:
             OnSubDone((SubResult*)lp);
+            return 0;
+        case WM_APP_UPDCHECK:
+            UpdateOnCheckDone(wp, lp);
             return 0;
         case WM_DESTROY:
             if (g.prog) g.prog->cancel = true;
@@ -836,13 +877,14 @@ void ShowTab(int t) {
     InvalidateRect(g.hwnd, nullptr, FALSE);
 }
 
-bool RelaunchElevated(const std::wstring& target) {
+bool RelaunchElevated(const std::wstring& target, const std::wstring& extra) {
     wchar_t exe[MAX_PATH];
     GetModuleFileNameW(nullptr, exe, MAX_PATH);
     std::wstring t = target;
     if (!t.empty() && t.back() == L'\\') t += L'\\';  // que la barra final no escape la comilla
     std::wstring params = L"--elevated";
     if (!t.empty()) params += L" --scan \"" + t + L"\"";
+    if (!extra.empty()) params += L" " + extra;
     SHELLEXECUTEINFOW sei{sizeof(sei)};
     sei.lpVerb = L"runas";
     sei.lpFile = exe;
@@ -938,8 +980,24 @@ HWND CreateMainWindow(HINSTANCE inst, const std::wstring& target, const std::wst
     g.btnScan = button(ID_SCAN, L"Escanear", BS_DEFPUSHBUTTON);
     g.btnPick = button(ID_PICK, L"Elegir carpeta…", BS_PUSHBUTTON);
     g.btnCancel = button(ID_CANCEL, L"Cancelar", BS_PUSHBUTTON);
+    g.btnClean = button(ID_CLEAN, L"Liberar espacio…", BS_PUSHBUTTON);
     g.btnElev = button(ID_ELEV, L"Reiniciar como admin", BS_PUSHBUTTON);
     Button_SetElevationRequiredState(g.btnElev, TRUE);
+    g.btnMore = button(ID_MORE, L"\xE712", BS_PUSHBUTTON);
+    UpdateCreate();
+    {
+        TOOLINFOW ti{sizeof(ti)};
+        HWND tip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX, 0, 0, 0, 0, h, nullptr,
+                                   inst, nullptr);
+        ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+        ti.hwnd = h;
+        ti.uId = (UINT_PTR)g.btnMore;
+        ti.lpszText = (LPWSTR)L"Más opciones: actualizaciones, novedades, acerca de";
+        SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
+        ti.uId = (UINT_PTR)g.btnUpdHide;
+        ti.lpszText = (LPWSTR)L"Ocultar hasta la próxima versión";
+        SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
+    }
 
     TreeCreate();
     g.map = MapCreate(h);

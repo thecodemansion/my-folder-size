@@ -1,0 +1,9 @@
+// Generado por CMake a partir de src/version.h.in: la versión sale de project() en CMakeLists.txt.
+#pragma once
+#define MFS_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define MFS_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define MFS_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define MFS_VERSION_STR "@PROJECT_VERSION@"
+#define MFS_VERSION_W L"@PROJECT_VERSION@"
+// Repositorio público del que salen las versiones y las actualizaciones
+#define MFS_REPO_W L"thecodemansion/my-folder-size"

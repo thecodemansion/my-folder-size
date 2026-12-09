@@ -1,8 +1,13 @@
 // mfs.exe: escaneo por línea de comandos para probar y medir.
 //   mfs [--mode auto|mft|walk] [--top N] [--threads N] <unidad o carpeta>
+//   mfs --clean      lo que liberaría el limpiador (no borra nada)
+//   mfs --version
+#include "clean.h"
 #include "format.h"
 #include "model.h"
+#include "version.h"
 #include "volume.h"
+#include <objbase.h>
 #include <algorithm>
 #include <atomic>
 #include <thread>
@@ -75,6 +80,51 @@ static std::wstring Pad(std::wstring s, size_t n, bool right = true) {
     return right ? std::wstring(n - s.size(), L' ') + s : s + std::wstring(n - s.size(), L' ');
 }
 
+// Lo que liberaría el limpiador, categoría por categoría. Solo mide: no borra nada.
+static int CleanReport() {
+    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const bool elev = IsElevated();
+    const double t0 = Now();
+    std::vector<CleanItem> items = CleanCatalog();
+    std::vector<std::thread> th;
+    for (CleanItem& it : items)
+        th.emplace_back([&it, elev] {
+            CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+            CleanMeasure(it, elev);
+            CoUninitialize();
+        });
+    for (auto& t : th) t.join();
+    const std::vector<CleanInfo> infos = CleanInfos();
+    std::wstring s = L"Limpiador en " + SystemDriveRoot() + (elev ? L" (administrador)" : L" (sin administrador)") +
+                     L", medido en " + FmtSecs(Now() - t0) + L"\n";
+    uint64_t total = 0;
+    for (int grp = 0; grp < 2; ++grp) {
+        s += grp == 0 ? L"\nSe vuelve a crear solo:\n" : L"\nRevisa antes de marcarlo:\n";
+        for (const CleanItem& it : items) {
+            if (it.group != grp) continue;
+            const std::wstring size = it.sizeLater ? L"al acabar" : it.denied ? L"sin acceso" : FmtSize(it.bytes);
+            std::wstring note;
+            if (it.admin && !elev) note += L"  [necesita admin]";
+            if (!it.inUse.empty()) note += L"  [" + it.inUse + L"]";
+            if (it.keep) note += L"  (se deja " + FmtSize(it.keep) + L")";
+            s += Pad(size, 11) + L"  " + Pad(it.files ? FmtNum(it.files) : L"", 10) + L"  " + it.name + note + L"\n";
+            if (!it.denied && !it.sizeLater) total += it.bytes;
+            if (it.kind != CleanKind::Files) continue;
+            for (const CleanSource& c : it.src)
+                if (c.bytes || c.keep || c.denied)
+                    s += Pad(c.denied ? L"sin acceso" : FmtSize(c.bytes), 25) + L"      " + c.label + L"\n";
+        }
+    }
+    s += L"\nTotal que se podría liberar: " + FmtSize(total) + L"\n";
+    if (!infos.empty()) {
+        s += L"\nPara revisar a mano (el limpiador no lo borra):\n";
+        for (const CleanInfo& c : infos) s += Pad(FmtSize(c.bytes), 11) + L"  " + c.name + L"  " + c.path + L"\n";
+    }
+    Out(s);
+    CoUninitialize();
+    return 0;
+}
+
 int wmain(int argc, wchar_t** argv) {
     ScanMode mode = ScanMode::Auto;
     size_t top = 15;
@@ -94,8 +144,15 @@ int wmain(int argc, wchar_t** argv) {
         } else if (a == L"--threads" && i + 1 < argc) {
             threads = _wtoi(argv[++i]);
             gMftThreads = threads;
+        } else if (a == L"--clean") {
+            return CleanReport();
+        } else if (a == L"--version" || a == L"-v") {
+            Out(L"MyFolderSize " MFS_VERSION_W L"\n");
+            return 0;
         } else if (a == L"-h" || a == L"--help") {
-            Out(L"Uso: mfs [--mode auto|mft|walk] [--top N] [--threads N] [--chunk KB] <unidad o carpeta>\n");
+            Out(L"Uso: mfs [--mode auto|mft|walk] [--top N] [--threads N] [--chunk KB] <unidad o carpeta>\n"
+                L"     mfs --clean     lo que liberaría el limpiador (no borra nada)\n"
+                L"     mfs --version\n");
             return 0;
         } else {
             target = a;
