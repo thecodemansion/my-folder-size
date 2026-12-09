@@ -1,0 +1,39 @@
+cmake_minimum_required(VERSION 3.20)
+project(MyFolderSize LANGUAGES CXX RC)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# CRT estático: el .exe no necesita ningún redistribuible de Visual C++
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+add_compile_definitions(UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+add_compile_options(/W4 /utf-8 /permissive- /MP /EHsc /Zc:__cplusplus)
+add_compile_options("$<$<CONFIG:Release>:/O2;/Oi;/Gy;/GL>")
+add_link_options("$<$<CONFIG:Release>:/LTCG;/OPT:REF;/OPT:ICF>")
+
+# Núcleo: modelo y escáneres, compartido por la ventana y la línea de comandos
+add_library(mfscore STATIC
+  src/model.cpp
+  src/format.cpp
+  src/volume.cpp
+  src/scan_mft.cpp
+  src/scan_walk.cpp
+)
+target_include_directories(mfscore PUBLIC src)
+
+# Programa con ventana
+add_executable(MyFolderSize WIN32
+  src/main.cpp
+  src/ui_main.cpp
+  src/ui_tree.cpp
+  src/ui_treemap.cpp
+  src/ui_lists.cpp
+  src/actions.cpp
+  app.rc
+  app.manifest
+)
+target_link_libraries(MyFolderSize PRIVATE mfscore comctl32 uxtheme msimg32 shlwapi)
+
+# Línea de comandos para pruebas y medidas: mfs.exe
+add_executable(mfs src/cli.cpp)
+target_link_libraries(mfs PRIVATE mfscore)

@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyaFolderSize mockup</title>
+<meta name="claude:search" content="Mockup interactivo de un analizador de espacio en disco para Windows, parecido a WizTree, WinDirStat o FolderSize. Se navega un árbol de carpetas ordenado por tamaño, un mapa de rectángulos (treemap), la lista de ficheros más grandes y el desglose por tipo de fichero, con menú contextual, papelera y estados de escaneo. Tiene aspecto de ventana de escritorio de Windows 11 en modo claro.">
+<style>
+/* VOICE work: herramienta de escritorio densa y exacta
+   IDEA una ventana Win32 real de Windows 11 con controles comunes v6; nada que el nativo no pueda pintar
+   PICTURE el árbol con barras de % y el treemap GDI ocupan toda la ventana
+   COLOUR gris Mica #f3f3f3, blanco, azul Windows #0067c0, selección #cce8ff; paleta de categorías saturada en el mapa
+   TYPE Segoe UI Variable / Segoe UI a 13px, como 9pt al 125 %
+   LAYOUT portátil: árbol a la izquierda y pestañas con el mapa a la derecha; móvil: árbol arriba, mapa debajo */
+:root{color-scheme:light;--win:#f3f3f3;--pane:#fff;--ink:#1b1b1b;--sub:#5c5c5c;--line:#e8e8e8;--line2:#d4d4d4;--acc:#0067c0;--hov:#e5f3ff;--sel:#cce8ff;--selb:#99d1ff;--tc:minmax(200px,1fr) 86px 86px 136px 80px 70px 88px;--lc:minmax(170px,1.1fr) 86px minmax(140px,1fr) 88px;--yc:minmax(120px,.9fr) minmax(130px,1fr) 86px 130px 80px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(130% 100% at 72% 115%,#5aa6fb 0,#1d67d4 36%,#0b3f95 72%,#072c6b 100%);color:var(--ink);font:13px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+.page{height:100%;display:flex;flex-direction:column;gap:10px;padding:10px 20px 20px}
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:#fff}
+.strip b{font-weight:600}
+.seg{display:inline-flex;background:rgba(255,255,255,.16);border-radius:6px;padding:2px}
+.seg button{border:0;background:none;color:#fff;padding:5px 11px;border-radius:4px;cursor:pointer;min-height:30px}
+.seg button.on{background:#fff;color:#0b3f95;font-weight:600}
+.strip .sim{border:1px solid rgba(255,255,255,.55);background:none;color:#fff;border-radius:4px;padding:5px 11px;min-height:32px;cursor:pointer}
+.win{flex:1;min-height:560px;display:flex;flex-direction:column;background:var(--win);border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.3),0 16px 48px rgba(0,0,0,.35);overflow:hidden}
+.title{display:flex;align-items:center;height:32px;gap:8px;padding-left:12px;user-select:none}
+.title .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caps{display:flex;align-self:stretch}
+.caps span{width:46px;display:grid;place-items:center}
+.caps span:hover{background:rgba(0,0,0,.06)}
+.caps .x:hover{background:#c42b1c;color:#fff}
+.tool{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 10px 8px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #d1d1d1;border-bottom-color:#b9b9b9;border-radius:4px;background:#fdfdfd;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f6f6f6}
+.btn:active{background:#f0f0f0;color:#5c5c5c}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible{outline:2px solid #000;outline-offset:1px}
+.btn.pri{background:var(--acc);border-color:#0a5aa6;color:#fff}
+.btn.pri:hover{background:#1a76c7}
+.btn.danger{background:#c42b1c;border-color:#a32316;color:#fff}
+.btn:disabled{color:#a3a3a3;background:#f7f7f7;border-color:#e0e0e0;cursor:default}
+.btn.sm{height:26px;padding:0 8px}
+select.btn{appearance:none;padding-right:30px;background:#fdfdfd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 11px center}
+.btn svg,.pill svg{width:16px;height:16px;flex:none}
+.mode{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:14px;font-weight:600;white-space:nowrap}
+.pill.mft{background:#dff6dd;color:#0e6b0e}
+.pill.walk{background:#fff4ce;color:#7a4b00}
+.main{flex:1;display:flex;min-height:0;border-top:1px solid var(--line2);background:var(--pane)}
+.left{flex:0 0 var(--lw,57%);display:flex;flex-direction:column;min-height:0;position:relative}
+.split{flex:0 0 6px;cursor:col-resize;background:var(--win);border-left:1px solid var(--line2);border-right:1px solid var(--line2);touch-action:none}
+.right{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.tree,.list{flex:1;overflow:auto;outline:none;background:#fff}
+.tg{display:grid;grid-template-columns:var(--tc)}
+.lg{display:grid;grid-template-columns:var(--lc)}
+.yg{display:grid;grid-template-columns:var(--yc)}
+.th{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line)}
+.th>div{padding:6px 8px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line);cursor:pointer;user-select:none}
+.th>div:hover{background:var(--hov)}
+.th>div.on{color:var(--ink);font-weight:600}
+.th .num{text-align:right}
+.ar{font-size:10px;margin-left:4px;color:var(--acc)}
+.r{height:24px;align-items:center;cursor:default;border:1px solid transparent}
+.r>div{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r:hover{background:var(--hov)}
+.r.sel{background:var(--sel)}
+.tree:focus .r.sel,.list:focus .r.sel{border-color:var(--selb)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.nm{display:flex;align-items:center;gap:5px}
+.tx{overflow:hidden;text-overflow:ellipsis}
+.tw{width:16px;height:16px;flex:none;display:grid;place-items:center;color:#6b6b6b;cursor:pointer}
+.tw svg{width:10px;height:10px}
+.ic{width:16px;height:16px;flex:none}
+.r.rt .tx{font-weight:600}
+.r.un .tx{font-style:italic;color:var(--sub)}
+.tag{flex:none;margin-left:4px;padding:0 6px;border-radius:3px;background:#fde7e9;color:#9e2027;line-height:18px}
+.tag.ln{background:#eaf1fb;color:#2b5384}
+.cp{display:flex;align-items:center;gap:6px}
+.pb{flex:1;height:12px;background:#f1f1f1;border:1px solid #d8d8d8;position:relative;overflow:hidden}
+.pb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#5db7f0,#1e88d1)}
+.pb i.full{background:linear-gradient(#f07070,#d02a2a)}
+.pv{flex:none;width:46px}
+.pth{color:var(--sub)}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;background:var(--win);border-bottom:1px solid var(--line2);overflow-x:auto}
+.tab{flex:none;border:1px solid transparent;border-bottom:0;background:none;padding:6px 14px;border-radius:6px 6px 0 0;cursor:pointer;color:var(--sub);margin-bottom:-1px;min-height:32px}
+.tab:hover{color:var(--ink)}
+.tab.on{background:#fff;border-color:var(--line2);color:var(--ink);font-weight:600}
+.pane{display:none;flex:1;min-height:0;flex-direction:column}
+.pane.on{display:flex}
+.crumb,.bar2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 8px;border-bottom:1px solid var(--line);background:#fff;min-height:39px}
+.crumb a{color:var(--acc);cursor:pointer;padding:2px 3px;border-radius:3px}
+.crumb a:hover{background:var(--hov)}
+.crumb a:last-child{color:var(--ink);font-weight:600;cursor:default;background:none}
+.crumb .sep{color:#9a9a9a}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--sel);border:1px solid var(--selb);border-radius:12px;padding:1px 4px 1px 10px}
+.chip button{border:0;background:none;cursor:pointer;width:22px;height:22px;border-radius:11px}
+.chip button:hover{background:#b3dcff}
+.bar2 .hint{color:var(--sub);margin-left:auto}
+.fig{position:relative;flex:1;min-height:260px;background:#26303b}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:3px 12px;padding:6px 10px;border-top:1px solid var(--line);color:var(--sub);background:#fff}
+.legend span{white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.foot{padding:10px 8px;color:var(--sub)}
+.status{display:flex;align-items:center;height:28px;border-top:1px solid var(--line2);background:var(--win);color:var(--sub);white-space:nowrap}
+.status>div{padding:0 10px;border-right:1px solid var(--line2);overflow:hidden;text-overflow:ellipsis}
+.status>div:last-child{border-right:0}
+.status .msg{flex:1;color:var(--ink)}
+.vbar{display:inline-block;width:72px;height:8px;background:#e0e0e0;margin-left:6px;vertical-align:0;position:relative;overflow:hidden}
+.vbar i{position:absolute;left:0;top:0;bottom:0;background:#1e88d1}
+.vbar i.full{background:#d02a2a}
+.ov{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:rgba(255,255,255,.93)}
+.ov.on{display:grid}
+.ovR{background:rgba(243,243,243,.96);color:var(--sub)}
+.prog{width:min(380px,84%)}
+.prog b{display:block;font-size:15px;font-weight:600;margin-bottom:10px}
+.pg{height:4px;background:#dcdcdc;border-radius:2px;overflow:hidden}
+.pg i{display:block;height:100%;width:0;background:var(--acc)}
+.pgs{margin-top:8px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu{position:fixed;z-index:20;display:none;min-width:250px;background:#f9f9f9;border:1px solid #d4d4d4;border-radius:8px;box-shadow:0 8px 16px rgba(0,0,0,.14);padding:4px}
+.mi{display:flex;justify-content:space-between;gap:28px;padding:6px 12px;border-radius:4px;cursor:default}
+.mi:hover{background:#e9e9e9}
+.mi.dis{color:#a3a3a3}
+.mi.dis:hover{background:none}
+.mi .k{color:var(--sub)}
+.menu hr{border:0;border-top:1px solid #e1e1e1;margin:4px 0}
+.tip{position:fixed;z-index:15;display:none;pointer-events:none;max-width:340px;background:#fff;border:1px solid #cfcfcf;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);padding:7px 10px}
+.tip b{display:block;overflow-wrap:anywhere}
+.tip .p{color:var(--sub);overflow-wrap:anywhere;margin-bottom:3px}
+.dbg{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:rgba(0,0,0,.28)}
+.dbg.on{display:grid}
+.dlg{width:min(470px,100%);background:#fff;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 24px 48px rgba(0,0,0,.3);overflow:hidden}
+.dlg .hd{padding:9px 14px;background:var(--win)}
+.dlg .bd{display:flex;gap:14px;padding:18px 22px 20px}
+.dlg .bd svg{width:36px;height:36px;flex:none}
+.dlg h3{margin:0 0 8px;font-size:17px;font-weight:600;line-height:1.3}
+.dlg .txt{overflow-wrap:anywhere}
+.dlg .nt{margin-top:10px;color:var(--sub)}
+.dlg .ft{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;background:var(--win);border-top:1px solid var(--line)}
+.dlg .ft .btn{min-width:110px;justify-content:center}
+.uac .hd{background:#0b3f95;color:#fff}
+.uac .warnb{background:#fff4ce;color:#7a4b00;padding:8px 22px}
+@media(max-width:1100px){.page{padding:0;gap:0}.strip{background:#0b3f95;padding:8px 12px}.win{border-radius:0;box-shadow:none}}
+@media(max-width:900px){html,body{height:auto}.page{height:auto}.win{flex:none}.main{flex-direction:column}.left{flex:none;height:56vh;min-height:360px}.split{display:none}.right{flex:none;height:480px;border-top:1px solid var(--line2)}:root{--tc:minmax(180px,1fr) 84px 84px 126px 76px}.c-d,.c-m{display:none}}
+@media(max-width:640px){:root{--tc:minmax(130px,1fr) 78px 106px;--lc:minmax(130px,1fr) 80px minmax(90px,.8fr);--yc:minmax(110px,1fr) 80px 110px}.c-a,.c-f,.l-m,.y-c,.y-f{display:none}.status .opt{display:none}.mode{margin-left:0}.bar2 .hint{display:none}.title .caps span{width:38px}}
+@media(prefers-reduced-motion:reduce){.pg i{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="strip">
+    <b>Mockup de MyaFolderSize</b><span>con datos de ejemplo de un C: de 983 GB.</span>
+    <span>Ver como:</span>
+    <span class="seg" id="seg"><button data-m="mft" class="on">Con admin (MFT)</button><button data-m="walk">Sin admin</button></span>
+    <button class="sim" id="sim">Simular escaneo</button>
+  </div>
+
+  <div class="win" id="win">
+    <div class="title">
+      <svg class="ic" viewBox="0 0 16 16"><rect x="1" y="1" width="8" height="14" fill="#1e88d1"/><rect x="10" y="1" width="5" height="8" fill="#e8742a"/><rect x="10" y="10" width="5" height="5" fill="#2e9d5b"/></svg>
+      <span class="t" id="wt">MyaFolderSize — C:\ (Administrador)</span>
+      <div class="caps" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span class="x">&#10005;</span></div>
+    </div>
+
+    <div class="tool">
+      <select class="btn" id="drive" aria-label="Unidad"><option value="C">C:  Disco local, 983 GB, NTFS</option><option value="D">D:  Datos, 879 GB, NTFS</option></select>
+      <button class="btn pri" id="scan"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Escanear</button>
+      <button class="btn" id="pick"><svg viewBox="0 0 16 16"><path d="M1.5 3h4.3l1.5 1.5h7.2V13h-13z" fill="#e3a21a"/><path d="M1.5 5.8h13V13h-13z" fill="#ffca45"/></svg>Elegir carpeta…</button>
+      <button class="btn" id="cancel" disabled>Cancelar</button>
+      <div class="mode" id="mode"></div>
+    </div>
+
+    <div class="main" id="main">
+      <div class="left" id="left">
+        <div class="tree" id="tree" tabindex="0" role="treegrid" aria-label="Carpetas y ficheros por tamaño">
+          <div class="th tg" id="th"></div>
+          <div id="tb"></div>
+        </div>
+        <div class="ov" id="ovL"><div class="prog"><b id="pgT">Leyendo la MFT de C:</b><div class="pg"><i id="pgB"></i></div><div class="pgs" id="pgS"></div><div class="pgs" id="pgP"></div></div></div>
+      </div>
+      <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="Separador"></div>
+      <div class="right" id="right">
+        <div class="tabs" role="tablist"><button class="tab on" data-tab="map">Mapa</button><button class="tab" data-tab="top">Ficheros más grandes</button><button class="tab" data-tab="types">Por tipo</button></div>
+        <div class="pane on" id="p-map">
+          <div class="crumb" id="crumb"></div>
+          <div class="fig" id="fig"><canvas id="cv"></canvas><canvas id="cv2"></canvas></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="pane" id="p-top">
+          <div class="bar2" id="topbar"></div>
+          <div class="list" id="toplist" tabindex="0"></div>
+        </div>
+        <div class="pane" id="p-types">
+          <div class="bar2"><span>Espacio por extensión</span><span class="hint">Doble clic: ver sus ficheros más grandes</span></div>
+          <div class="list" id="typelist" tabindex="0"></div>
+        </div>
+        <div class="ov ovR" id="ovR"><span>El mapa aparece al terminar el escaneo</span></div>
+      </div>
+    </div>
+
+    <div class="status">
+      <div class="msg" id="msg"></div>
+      <div class="opt" id="stCount"></div>
+      <div class="opt" id="stTime"></div>
+      <div class="opt" id="stMode"></div>
+      <div id="stVol"></div>
+    </div>
+  </div>
+</div>
+
+<div class="menu" id="menu" role="menu"></div>
+<div class="tip" id="tip"></div>
+
+<div class="dbg" id="dlgbg">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgH">
+    <div class="hd">MyaFolderSize</div>
+    <div class="bd"><span id="dlgI"></span><div><h3 id="dlgH"></h3><div class="txt" id="dlgT"></div><div class="nt" id="dlgN"></div></div></div>
+    <div class="ft"><button class="btn pri" id="dlgOk">Aceptar</button><button class="btn" id="dlgNo">Cancelar</button></div>
+  </div>
+</div>
+
+<div class="dbg" id="uacbg">
+  <div class="dlg uac" role="dialog" aria-modal="true" aria-labelledby="uacH">
+    <div class="hd">Control de cuentas de usuario</div>
+    <div class="bd"><svg viewBox="0 0 16 16"><path d="M8 1l6 2v5c0 3.5-2.6 6-6 7-3.4-1-6-3.5-6-7V3z" fill="#1c6ed1"/><path d="M8 1v7H2V3zM8 8h6c0 3.5-2.6 6-6 7z" fill="#ffd23f"/></svg><div><h3 id="uacH">¿Quieres permitir que esta aplicación haga cambios en el dispositivo?</h3><div><b>MyaFolderSize</b></div><div class="nt">Editor comprobado: desconocido<br>Origen del archivo: unidad de disco duro en este equipo</div></div></div>
+    <div class="warnb">Solo se necesita para leer la MFT del disco: el programa no escribe nada en él salvo lo que borres tú.</div>
+    <div class="ft"><button class="btn pri" id="uacY">Sí</button><button class="btn" id="uacN">No</button></div>
+  </div>
+</div>
+
+<script>
+{
+const GB=2**30,MB=2**20,KB=1024,DAY=864e5,TOTAL=983*GB;
+const TODAY=new Date(2026,11,9,12).getTime();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf1=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+const nf0=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0});
+const dfmt=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});
+const num=n=>nf0.format(Math.round(n));
+const pct=x=>nf1.format(x*100)+' %';
+function fmt(b){if(b<=0)return '0 bytes';if(b>=GB*.9995)return nf1.format(b/GB)+' GB';if(b>=MB*.9995){const x=b/MB;return (x<100?nf1.format(x):num(x))+' MB'}if(b>=KB){const x=b/KB;return (x<100?nf1.format(x):num(x))+' KB'}return num(b)+' bytes'}
+
+/* ---------- categorías y tipos de carpeta ---------- */
+const CATS={vdisk:['Discos virtuales','#3a7bd5'],sys:['Sistema','#56657a'],prog:['Programas y DLL','#2e9d5b'],game:['Juegos','#e8742a'],video:['Vídeo','#d63a6a'],image:['Imágenes','#e3ac00'],audio:['Audio','#8b5cd6'],arch:['Comprimidos e ISO','#a5633a'],code:['Código y paquetes','#139eb3'],docs:['Documentos','#4a5fd0'],cache:['Caché y temporales','#a3aebb'],other:['Otros','#b5a37a']};
+const EXT2CAT={};
+const EXTS={vdisk:'vhdx vhd vmdk img qcow2',sys:'sys etl edb mui cat manifest dmp ini evtx',prog:'exe dll so msi msp',game:'pak ucas utoc assets archive bk2 bnk bundle unity3d',video:'mp4 mkv mov avi webm',image:'jpg jpeg png psd exr webp',audio:'mp3 wav ogg flac',arch:'zip 7z rar gz cab iso bak nupkg',code:'js ts cs json map class meta h jar pack idx py',docs:'pdf docx xlsx pptx txt',cache:'tmp bin db ldb log dat'};
+for(const k in EXTS)for(const e of EXTS[k].split(' '))EXT2CAT[e]=k;
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const mixc=(c,t,a)=>{const x=hex(c),y=hex(t);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*a)).join(',')+')'};
+const PAL={};for(const k in CATS){const c=CATS[k][1];PAL[k]={b:c,l:mixc(c,'#ffffff',.5),d:mixc(c,'#000000',.38)}}
+const extOf=n=>{const i=n.lastIndexOf('.');return i>0?n.slice(i+1).toLowerCase():''};
+const KIND={
+ cache:{mix:{'':38,tmp:20,bin:16,db:12,ldb:8,log:6},d:'Cache_Data|Code Cache|GPUCache|blob_storage|IndexedDB|Service Worker|_cacache|content-v2|index-v5|tmp|logs|DawnCache|Crashpad|Default|Profile 1|CacheStorage|ScriptCache',f:'data_0|data_1|data_2|data_3|f_00{h}|index|{h}{h}|blob_{n}|chunk_{n}|journal',dens:4200},
+ code:{mix:{js:22,dll:14,pack:14,jar:12,json:8,map:8,cs:6,class:6,ts:6,meta:4},d:'node_modules|src|build|dist|.git|Library|Assets|obj|bin|Packages|PackageCache|ScriptAssemblies|Bee|ShaderCache|intermediates|modules-2|files-2.1|transforms-4|lib|tests|objects|generated',f:'index|main|app|bundle|chunk-{h}|vendor|module|classes|pack-{h}{h}|Assembly-CSharp|R|lib{n}',dens:12000},
+ prog:{mix:{dll:55,exe:14,dat:14,so:7,bin:10},d:'bin|lib|resources|plugins|locales|share|Data|Editor|MonoBleedingEdge|PlaybackEngines|x64|runtimes|Tools|Common7|IDE|Extensions|Frameworks|Managed',f:'libcef|d3dcompiler_47|icudtl|resources|core|vcruntime140|Qt6Core|python311|libGLESv2|UnityPlayer|chrome_elf|ffmpeg|onnxruntime|cudnn64_9|app',dens:6000},
+ sys:{mix:{dll:42,dmp:10,exe:8,msi:8,sys:7,msp:6,edb:6,mui:6,cat:4,manifest:3},d:'amd64_microsoft-windows-servicingstack_31bf3856ad364e35|wow64_microsoft-windows-shell32_31bf3856ad364e35|x86_netfx4-mscorlib_b03f5f7f11d50a3a|amd64_microsoft.windows.common-controls_6595b64144ccf1df|Manifests|Catroot2|DriverStore|FileRepository|Logs|Download|DataStore|Temp|es-ES|en-US|drivers|Backup',f:'ntoskrnl|shell32|Windows.UI.Xaml|mshtml|combase|DataStore|WATCHDOG-2026{d}|{h}{h}|edgehtml|nvlddmkm|MRT|Windows10.0-KB50{n}{n}',dens:5000},
+ sdk:{mix:{img:42,so:18,jar:12,dll:8,zip:8,exe:6,h:6},d:'android-35|android-34|android-30|google_apis_playstore|x86_64|27.0.12077973|26.3.11579264|toolchains|llvm|prebuilt|windows-x86_64|sources|lib64|qemu|platforms|arm64-v8a',f:'system|userdata|vendor|android|libclang|clang|lld|qemu-system-x86_64|sources|ramdisk|vendor_boot|libLLVM',dens:3000},
+ media:{mix:{mp4:62,mkv:18,jpg:12,png:4,mp3:4},d:'2024|2025|2026|Capturas|Grabaciones|Exportados|Brutos|Viajes|Clips|Trabajo',f:{mp4:'VID_2025{d}_{t}|PXL_2026{d}_{t}|render_final_v{n}|clip_{n}',mkv:'Grabación 2026-{d2}|partida_{n}',jpg:'IMG_{n}{n}|PXL_2026{d}_{t}',png:'Captura de pantalla 2026-{d2}',mp3:'audio_{n}|nota de voz {n}',_:'fichero_{n}'},dens:60},
+ game:{mix:{pak:34,ucas:22,assets:14,archive:10,bk2:8,bnk:6,dll:6},d:'Content|Paks|Binaries|Win64|Data|StreamingAssets|Movies|Audio|archive|pc|DLC|Engine|Localization',f:'pakchunk{n}-WindowsClient|data|sharedassets{n}|resources|basegame_{n}|audio_{n}|movie_{n}|global|level{n}',dens:30},
+ docs:{mix:{pdf:62,pptx:14,docx:12,xlsx:8,txt:4},d:'Facturas|Contratos|Escaneos|Presentaciones|Hacienda|Manuales|2025|2026|Clientes',f:'Factura_2026_{n}|Contrato_alquiler|Presupuesto_{n}|Informe_trimestral|Escaneo_{n}|Manual_usuario|Notas',dens:1200},
+ archive:{mix:{zip:34,'7z':16,cab:14,msi:14,gz:12,bak:10},d:'{g}|web|bd|2025|2026|servidor|movil|fotos',f:'backup_2026{d}|dump_bd_2026{d}|vs_setup|Windows6.1-KB{n}{n}|dotnet-sdk-8.0.{n}|fotos_202{y}|copia_{n}',dens:15},
+ downloads:{mix:{exe:30,zip:30,mp4:16,msi:10,pdf:8,png:6},d:'Programas|Instaladores|Varios|Telegram Desktop',f:'setup|Instalador_{n}|documento_{n}|captura_{n}|video_{n}|presentacion|driver_{n}|update_{n}',dens:40},
+ recycle:{mix:{zip:30,mp4:24,exe:16,iso:14,pdf:8,png:8},d:'$R{u}',f:'$R{u}',dens:60},
+ vdisk:{fixed:'userdata-qemu.img|cache.img|sdcard.img|encryptionkey.img|userdata-qemu.img.qcow2|system.img.qcow2|vendor.img.qcow2|hardware-qemu.ini',mix:{img:86,qcow2:12,ini:2},d:'snapshots|default_boot|data',dens:5},
+ generic:{mix:{dat:50,txt:20,log:20,json:10},d:'data|misc|old|tmp|config',f:'data|notas|config|registro|{h}',dens:2000}
+};
+const MAXF={cache:.2,code:.15,prog:.4,sys:.6,sdk:1.5,media:4,game:30,docs:.08,archive:12,downloads:6,recycle:6,vdisk:60,generic:.3};
+for(const k in KIND){const K=KIND[k];K.max=MAXF[k];K.mt=Object.values(K.mix).reduce((a,b)=>a+b,0);const top=Object.entries(K.mix).sort((a,b)=>b[1]-a[1])[0][0];K.cat=top===''?'cache':(EXT2CAT[top]||'other')}
+const AF={sys:.91,code:1.06,cache:1.03,docs:1.01,generic:1.02};
+const af=k=>AF[k]||1.001;
+const falloc=(s,k)=>Math.ceil(s*af(k)/4096)*4096;
+const estD=f=>f>16?Math.max(1,Math.round(f/11)):0;
+
+/* ---------- datos de ejemplo: un C: de desarrollador ---------- */
+const F=(n,gb,o={})=>({t:'f',n,gb,o});
+const P=(n,gb,k,o={})=>({t:'p',n,gb,k,o});
+const D=(n,c,o={})=>({t:'d',n,c,o});
+const SPEC=D('C:\\',[
+ D('Users',[
+  D('usuario',[
+   D('AppData',[
+    D('Local',[
+     D('Docker',[D('wsl',[D('disk',[F('docker_data.vhdx',56.3,{m:'2026-12-09'})]),D('main',[F('ext4.vhdx',1.9)])])]),
+     D('Android',[D('Sdk',[P('system-images',11.4,'sdk'),P('ndk',6.3,'sdk'),P('platforms',2.6,'sdk'),P('build-tools',1.1,'sdk'),P('emulator',.9,'sdk'),P('sources',.5,'code')])]),
+     P('Temp',17,'cache'),P('npm-cache',9.8,'cache'),P('Unity',7.4,'cache'),
+     D('Google',[D('Chrome',[P('User Data',6.2,'cache')])]),
+     P('Microsoft',5.1,'cache'),P('Packages',4.3,'cache'),
+     D('CrashDumps',[F('Unity.exe.18244.dmp',2.9),F('node.exe.22108.dmp',.6),F('Code.exe.9132.dmp',.3)]),
+     P('pip',2.4,'cache'),P('NVIDIA',1.6,'cache')
+    ],{r:[3.2,'cache']}),
+    D('Roaming',[P('Code',2.3,'cache'),P('discord',1.1,'cache'),P('Microsoft',.9,'cache'),P('npm',.8,'code')],{r:[1.5,'generic']}),
+    P('LocalLow',3.4,'game')
+   ],{hid:1}),
+   D('Downloads',[F('backup_servidor_2026-10.tar.gz',7.9),F('Win11_24H2_Spanish_x64.iso',5.8),F('ubuntu-24.04.1-desktop-amd64.iso',5.7),F('fotos_movil_2025.zip',4.6),F('UnitySetup64-6000.0.32f1.exe',3.6),F('Grabación reunión 2026-03-12.mp4',2.4),F('android-studio-2024.2.2-windows.exe',1.2),F('VMware-workstation-full-17.6.exe',.6),F('blender-4.3.2-windows-x64.zip',.4),P('Telegram Desktop',6.4,'media')],{r:[5.3,'downloads']}),
+   D('Videos',[P('Captures',9.1,'media'),P('OBS',6.2,'media')]),
+   D('.android',[D('avd',[P('Pixel_8_API_35.avd',8.4,'vdisk'),P('Pixel_4_API_30.avd',3.9,'vdisk')]),P('cache',.3,'cache')]),
+   P('.gradle',7.6,'code'),P('Documents',6.9,'docs'),P('Pictures',4.1,'media'),P('.nuget',3.4,'code'),P('.cache',2.2,'cache'),P('Desktop',1.3,'downloads'),P('.vscode',.9,'code')
+  ],{r:[1.1,'generic']}),
+  P('Public',.4,'generic'),P('Default',.2,'generic',{hid:1})
+ ]),
+ D('Program Files',[
+  D('Epic Games',[D('Fortnite',[D('FortniteGame',[D('Content',[D('Paks',[F('pakchunk0-WindowsClient.ucas',18.9),F('pakchunk10-WindowsClient.ucas',14.2),F('global.ucas',6.1)],{r:[21.3,'game']})])])]),P('Launcher',1.1,'prog')]),
+  D('Unity',[D('Hub',[D('Editor',[P('6000.0.32f1',9.6,'prog'),P('2022.3.52f1',8.9,'prog'),P('2021.3.45f1',7.8,'prog')])]),P('Unity Hub',.5,'prog')]),
+  P('WindowsApps',21.7,'prog',{hid:1,deny:1}),
+  D('Microsoft Visual Studio',[P('2022',15.8,'prog')]),
+  P('Microsoft Office',4.2,'prog'),P('Docker',3.4,'prog'),D('Android',[P('Android Studio',3.1,'prog')]),P('NVIDIA Corporation',2.2,'prog'),P('dotnet',1.8,'prog'),P('Blender Foundation',1.5,'prog'),P('Git',.4,'prog'),P('CMake',.1,'prog')
+ ],{r:[6.3,'prog']}),
+ D('MEGA',[D('PROYECTOS',[D('juego-unity',[P('Library',18.2,'code'),P('Builds',9.8,'game'),P('Assets',6.4,'media'),P('.git',4.1,'code'),P('Temp',2.2,'cache')]),P('backups',31.5,'archive'),P('videos-promocion',22.4,'media'),P('app-android',14.2,'code'),P('web-tienda',6.8,'code')],{r:[9.6,'code']}),P('.debris',11.3,'media',{hid:1})]),
+ D('XboxGames',[D('Forza Horizon 5',[P('Content',106.1,'game')])]),
+ D('Program Files (x86)',[
+  D('Steam',[D('steamapps',[D('common',[P('Cyberpunk 2077',70.8,'game'),P('Hades II',9.4,'game'),P('Stardew Valley',.7,'game')]),P('shadercache',3.2,'cache')])],{r:[1.4,'prog']}),
+  P('Microsoft Visual Studio',6.1,'prog'),P('Windows Kits',4.2,'sdk'),P('Microsoft SDKs',1.3,'sdk'),P('Google',.6,'prog')
+ ],{r:[2.1,'prog']}),
+ D('Windows',[P('WinSxS',11.6,'sys'),P('Installer',9.4,'sys',{hid:1}),P('System32',8.2,'sys'),P('SoftwareDistribution',4.1,'sys'),D('LiveKernelReports',[F('WATCHDOG-20261102-1844.dmp',2.1),F('WATCHDOG-20260917-0932.dmp',1.7)]),P('Temp',2.3,'cache'),P('SysWOW64',1.9,'sys'),P('assembly',1.4,'sys'),P('Fonts',.9,'sys')],{r:[2.6,'sys']}),
+ D('ProgramData',[P('Package Cache',11.2,'archive'),P('Microsoft',6.3,'sys'),P('NVIDIA Corporation',2.4,'prog'),P('DockerDesktop',1.2,'prog'),P('Unity',.8,'prog')],{r:[2.1,'generic'],hid:1}),
+ F('pagefile.sys',32,{hid:1,m:'2026-12-09'}),F('hiberfil.sys',25.4,{hid:1,m:'2026-12-09'}),F('swapfile.sys',.25,{hid:1,m:'2026-12-09'}),
+ P('System Volume Information',16.3,'sys',{hid:1,deny:1}),
+ D('$Recycle.Bin',[P('S-1-5-21-3623811015-3361044348-30300820-1001',7.8,'recycle')],{hid:1}),
+ P('roost',6.1,'prog'),P('MinGW',.4,'prog'),
+ F('$MFT',3.4,{meta:1}),F('$LogFile',.0625,{meta:1}),D('$Extend',[F('$UsnJrnl',2.4,{a:.5,meta:1}),F('$ObjId',.01,{meta:1})],{meta:1}),
+ D('Documents and Settings',[],{link:1,hid:1})
+]);
+
+/* ---------- modelo ---------- */
+const FL={HID:1,DENY:2,LINK:4,META:8,UNACC:16};
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const mkr=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const p2=x=>String(Math.floor(x)).padStart(2,'0');
+function fill(t,r){return t.replace(/\{(\w+)\}/g,(m,k)=>k==='n'?String(1+Math.floor(r()*98)):k==='h'?Math.floor(r()*65536).toString(16).padStart(4,'0'):k==='u'?Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'[Math.floor(r()*34)]).join(''):k==='d'?p2(1+r()*12)+p2(1+r()*28):k==='t'?p2(r()*24)+p2(r()*60)+p2(r()*60):k==='d2'?p2(1+r()*12)+'-'+p2(1+r()*28)+' '+p2(r()*24)+'-'+p2(r()*60)+'-'+p2(r()*60):k==='g'?'{'+Math.floor(r()*4294967295).toString(16).toUpperCase().padStart(8,'0')+'-'+Math.floor(r()*65536).toString(16).toUpperCase().padStart(4,'0')+'}':k==='y'?String(3+Math.floor(r()*4)):m)}
+const pickW=(mix,r)=>{let t=0;for(const k in mix)t+=mix[k];let x=r()*t;for(const k in mix){x-=mix[k];if(x<=0)return k}return Object.keys(mix)[0]};
+function pick(list,r,used){const l=list.split('|');const s=Math.floor(r()*l.length);for(let t=0;t<l.length;t++){const v=fill(l[(s+t)%l.length],r);if(!used.has(v.toLowerCase()))return v}return fill(l[s],r)}
+const SMALLX=new Set('mp3 jpg jpeg png pdf txt json cs ts js map meta class h log ini mui cat manifest ldb docx xlsx pptx'.split(' '));
+function fname(K,r,used,size){if(K.fixed){const v=pick(K.fixed,r,used);return used.has(v.toLowerCase())?fill('snapshot_{n}.img',r):v}let e=pickW(K.mix,r);if(size>150*MB&&SMALLX.has(e)){const big={};for(const k in K.mix)if(!SMALLX.has(k))big[k]=K.mix[k];if(Object.keys(big).length)e=pickW(big,r)}const tl=typeof K.f==='object'?(K.f[e]||K.f._):K.f;const b=pick(tl,r,new Set());return e?b+'.'+e:b}
+let UID=0;
+function mk(n,dir,p,k){return{id:++UID,n,dir,p,k:k||null,s:0,a:0,f:0,d:0,m:0,fl:0,x:[],c:null,rs:0,rf:0}}
+function pathOf(nd){const a=[];for(let q=nd;q;q=q.p)a.push(q.n);a.reverse();return a[0]+a.slice(1).join('\\')}
+function ymd(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12).getTime()}
+function build(sp,p,md){
+ const o=sp.o;
+ if(o.meta&&md==='walk')return null;
+ const nd=mk(sp.n,sp.t!=='f',p,sp.k);
+ const r=mkr(hash(pathOf(nd)));
+ const rm=()=>TODAY-Math.floor(r()**2.2*1500)*DAY-Math.floor(r()*DAY);
+ if(o.hid)nd.fl|=FL.HID;
+ if(o.meta)nd.fl|=FL.META|FL.HID;
+ if(sp.t==='f'){nd.s=Math.round(sp.gb*GB);nd.a=o.a!=null?Math.round(o.a*GB):Math.ceil(nd.s/4096)*4096;nd.f=1;nd.m=o.m?ymd(o.m):rm();return nd}
+ if(o.link){nd.fl|=FL.LINK;nd.c=[];nd.m=ymd('2025-09-05');return nd}
+ if(o.deny&&md==='walk'){nd.fl|=FL.DENY;nd.c=[];nd.m=rm();return nd}
+ let rs=0,k=null;
+ if(sp.t==='p'){rs=sp.gb;k=sp.k}else{nd.x=sp.c.map(c=>build(c,nd,md)).filter(Boolean);if(o.r){rs=o.r[0];k=o.r[1]}}
+ if(rs){nd.k=k;nd.rs=Math.round(rs*GB);nd.rf=Math.max(1,Math.round(rs*KIND[k].dens))}
+ let s=nd.rs,a=Math.round(nd.rs*af(nd.k)),f=nd.rf,d=estD(nd.rf),m=rs?rm():0;
+ for(const c of nd.x){s+=c.s;a+=c.a;f+=c.f;d+=c.dir?c.d+1:0;if(c.m>m)m=c.m}
+ nd.s=s;nd.a=a;nd.f=f;nd.d=d;nd.m=m||rm();
+ return nd;
+}
+function gen(nd){
+ if(nd.c)return nd.c;
+ const kids=nd.x.slice();
+ if(nd.rs>0){
+  const K=KIND[nd.k],r=mkr(hash(pathOf(nd))^0x5bd1e995),F=nd.rf,S=nd.rs;
+  const n=Math.max(1,Math.min(F,3+Math.floor(r()*13)));
+  let nD=F>n?Math.max(1,Math.round(n*(.25+r()*.35))):0;if(nD>n)nD=n;
+  const nF=n-nD,w=[];
+  for(let i=0;i<n;i++)w.push(r()**2.4+.004);
+  w.sort((a,b)=>b-a);
+  const isD=w.map((_,i)=>i<nD);
+  if(nD&&nF&&r()<.45){isD[nD-1]=false;isD[nD+Math.floor(r()*nF)]=true}
+  const tw=w.reduce((t,x)=>t+x,0),sz=w.map(x=>Math.floor(S*x/tw));
+  sz[0]+=S-sz.reduce((t,x)=>t+x,0);
+  const di=[];for(let i=0;i<n;i++)if(isD[i])di.push(i);
+  if(di.length){const cap=K.max*GB;for(let i=0;i<n;i++)if(!isD[i]&&sz[i]>cap){sz[di[0]]+=sz[i]-cap;sz[i]=cap}}
+  const rest=F-nF,ds=di.reduce((t,i)=>t+sz[i],0)||1,fc=new Array(n).fill(1);
+  let given=0;for(const i of di){fc[i]=Math.max(1,Math.floor(rest*sz[i]/ds));given+=fc[i]}
+  if(di.length)fc[di[0]]=Math.max(1,fc[di[0]]+rest-given);
+  const used=new Set(kids.map(c=>c.n.toLowerCase()));
+  for(let i=0;i<n;i++){
+   let nm=isD[i]?pick(K.d,r,used):fname(K,r,used,sz[i]);
+   if(used.has(nm.toLowerCase())){const b=nm;let j=2;while(used.has(nm.toLowerCase())){const e=b.lastIndexOf('.');nm=isD[i]||e<1?b+' ('+j+')':b.slice(0,e)+'_'+j+b.slice(e);j++}}
+   used.add(nm.toLowerCase());
+   const c=mk(nm,isD[i],nd,nd.k);c.s=sz[i];
+   if(isD[i]){c.rs=sz[i];c.rf=fc[i];c.a=Math.round(sz[i]*af(nd.k));c.f=fc[i];c.d=estD(fc[i])}
+   else{c.a=falloc(sz[i],nd.k);c.f=1}
+   c.m=i===0?nd.m:nd.m-Math.floor(r()**1.6*700)*DAY-Math.floor(r()*DAY);
+   kids.push(c);
+  }
+ }
+ nd.c=kids;return kids;
+}
+let root=null,USED=0,mode='mft',scanTime='2,8 s';
+function buildAll(md){
+ UID=0;const rt=build(SPEC,null,md);
+ if(!USED)USED=rt.a+Math.round(.7*GB);
+ const u=mk('Espacio no contabilizado',false,rt,null);u.fl=FL.UNACC;u.s=u.a=Math.max(0,USED-rt.a);u.m=TODAY;
+ if(u.a>0){rt.x.push(u);rt.s+=u.s;rt.a+=u.a}
+ return rt;
+}
+const isUnder=(nd,anc)=>{for(let q=nd;q;q=q.p)if(q===anc)return true;return false};
+const canOpen=nd=>nd.dir&&!(nd.fl&(FL.LINK|FL.DENY))&&(nd.x.length>0||nd.rs>0||(nd.c&&nd.c.length>0));
+const catOf=nd=>nd.fl&FL.META?'sys':nd.fl&FL.UNACC?'other':(EXT2CAT[extOf(nd.n)]||(extOf(nd.n)?'other':'cache'));
+const extKey=nd=>nd.fl&FL.META?'$':extOf(nd.n);
+const binNode=()=>{const b=root.x.find(c=>c.n==='$Recycle.Bin');return b&&b.x[0]};
+
+/* ---------- orden y métrica ---------- */
+let sortK='s',sortDir=-1;
+const M=nd=>sortK==='a'?nd.a:nd.s;
+const SORTS={n:(a,b)=>a.n.localeCompare(b.n,'es',{sensitivity:'base'}),s:(a,b)=>a.s-b.s,a:(a,b)=>a.a-b.a,p:(a,b)=>a.s-b.s,f:(a,b)=>a.f-b.f,d:(a,b)=>a.d-b.d,m:(a,b)=>a.m-b.m};
+function sorted(nd){const l=gen(nd).slice(),f=SORTS[sortK];l.sort((a,b)=>sortDir*f(a,b)||b.s-a.s);return l}
+
+/* ---------- iconos ---------- */
+const CHR='<svg viewBox="0 0 10 10"><path d="M3 1.5L6.5 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+const CHD='<svg viewBox="0 0 10 10"><path d="M1.5 3L5 6.5 8.5 3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+const IC_DIR='<svg class="ic"%H viewBox="0 0 16 16"><path d="M1.5 3h4.3l1.5 1.5h7.2V13h-13z" fill="#e3a21a"/><path d="M1.5 5.8h13V13h-13z" fill="#ffca45"/></svg>';
+const IC_DRV='<svg class="ic" viewBox="0 0 16 16"><rect x="1.5" y="7" width="13" height="6" rx="1.5" fill="#eef0f3" stroke="#6b7280"/><rect x="3.2" y="10.2" width="3.5" height="1.3" fill="#0067c0"/><path d="M9.6 1.5h2v2h-2zM12 1.5h2v2h-2zM9.6 3.9h2v2h-2zM12 3.9h2v2h-2z" fill="#0067c0"/></svg>';
+const IC_UN='<svg class="ic" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" fill="#f2f2f2" stroke="#8a8a8a"/><path d="M2 8l6-6M2 13L13 2M7 14l7-7M12 14l2-2" stroke="#9a9a9a"/></svg>';
+const IC_F=(c,h)=>`<svg class="ic"${h} viewBox="0 0 16 16"><path d="M3.5 1.5h6l3 3v10h-9z" fill="#fff" stroke="#8a8a8a"/><path d="M9.5 1.5v3h3" fill="none" stroke="#8a8a8a"/><rect x="5" y="8.5" width="6" height="3.5" rx=".5" fill="${c}"/></svg>`;
+const BOLT='<svg viewBox="0 0 16 16"><path d="M9.5 1L3.5 9h4l-1 6 6-8h-4z" fill="currentColor"/></svg>';
+const SHIELD='<svg viewBox="0 0 16 16"><path d="M8 1l6 2v5c0 3.5-2.6 6-6 7-3.4-1-6-3.5-6-7V3z" fill="#1c6ed1"/><path d="M8 1v7H2V3zM8 8h6c0 3.5-2.6 6-6 7z" fill="#ffd23f"/></svg>';
+const UPI='<svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+const WARN='<svg viewBox="0 0 36 36"><path d="M18 3l16 29H2z" fill="#ffc83d" stroke="#c98a00"/><path d="M18 13v9" stroke="#1b1b1b" stroke-width="3"/><circle cx="18" cy="27" r="1.8" fill="#1b1b1b"/></svg>';
+const BIN='<svg viewBox="0 0 36 36"><path d="M8 10h20l-2 22H10z" fill="#e8eef6" stroke="#5c6f87" stroke-width="1.5"/><path d="M5 10h26M14 6h8v4" fill="none" stroke="#5c6f87" stroke-width="1.5"/><path d="M14 15v13M18 15v13M22 15v13" stroke="#8aa0b9" stroke-width="1.5"/></svg>';
+function icon(nd){const h=nd.fl&FL.HID?' style="opacity:.55"':'';if(nd===root)return IC_DRV;if(nd.fl&FL.UNACC)return IC_UN;return nd.dir?IC_DIR.replace('%H',h):IC_F(CATS[catOf(nd)][1],h)}
+
+/* ---------- árbol ---------- */
+const tree=$('#tree'),tb=$('#tb');
+let open=new Set(),sel=null,rows=[];
+const COLS=[['n','Nombre','c-n',''],['s','Tamaño','c-s','num'],['a','En disco','c-a','num'],['p','% del padre','c-p',''],['f','Ficheros','c-f','num'],['d','Carpetas','c-d','num'],['m','Modificado','c-m','num']];
+function renderHead(){$('#th').innerHTML=COLS.map(([k,t,c,n])=>`<div class="${c} ${n}${sortK===k?' on':''}" data-k="${k}">${t}${sortK===k?`<span class="ar">${sortDir<0?'▼':'▲'}</span>`:''}</div>`).join('')}
+function rowHTML(nd,dep,i){
+ const rt=nd===root,deny=nd.fl&FL.DENY;
+ const p=rt?nd.a/TOTAL:(nd.p&&M(nd.p)>0?M(nd)/M(nd.p):0);
+ const tw=canOpen(nd)?`<span class="tw" data-t="1">${open.has(nd)?CHD:CHR}</span>`:'<span class="tw"></span>';
+ const tag=deny?'<span class="tag">sin acceso</span>':nd.fl&FL.LINK?'<span class="tag ln">enlace, no se sigue</span>':'';
+ return `<div class="r tg${nd===sel?' sel':''}${rt?' rt':''}${nd.fl&FL.UNACC?' un':''}" data-i="${i}"><div class="c-n nm" style="padding-left:${4+dep*16}px">${tw}${icon(nd)}<span class="tx">${esc(rt?'C:\\  Disco local':nd.n)}</span>${tag}</div><div class="c-s num">${deny?'—':fmt(nd.s)}</div><div class="c-a num">${deny?'—':fmt(nd.a)}</div><div class="c-p cp"><span class="pb"><i class="${rt&&p>.9?'full':''}" style="width:${(p*100).toFixed(2)}%"></i></span><span class="num pv">${deny?'':pct(p)}</span></div><div class="c-f num">${nd.dir&&!deny?num(nd.f):''}</div><div class="c-d num">${nd.dir&&!deny?num(nd.d):''}</div><div class="c-m num">${nd.fl&FL.UNACC?'':dfmt.format(nd.m)}</div></div>`;
+}
+function renderTree(){rows=[];const walk=(nd,dep)=>{rows.push([nd,dep]);if(open.has(nd)&&canOpen(nd))for(const c of sorted(nd))walk(c,dep+1)};walk(root,0);tb.innerHTML=rows.map(([nd,dep],i)=>rowHTML(nd,dep,i)).join('')}
+function markSel(scroll){const o=tb.querySelector('.r.sel');if(o)o.classList.remove('sel');const i=rows.findIndex(r=>r[0]===sel);if(i>=0){const el=tb.children[i];el.classList.add('sel');if(scroll)el.scrollIntoView({block:'nearest'})}}
+function select(nd,scroll=true){sel=nd;markSel(scroll);drawOv();say(nd.fl&FL.UNACC?'Espacio no contabilizado: lo que Windows da como usado y no está en ningún fichero leído (instantáneas, metadatos de NTFS y carpetas sin acceso).':pathOf(nd))}
+function reveal(nd){for(let q=nd.p;q;q=q.p)open.add(q);renderTree();select(nd)}
+function toggle(nd){if(!canOpen(nd))return;open.has(nd)?open.delete(nd):open.add(nd);renderTree();markSel(false)}
+$('#th').addEventListener('click',e=>{const h=e.target.closest('[data-k]');if(!h)return;const k=h.dataset.k;const wasA=sortK==='a';if(sortK===k)sortDir=-sortDir;else{sortK=k;sortDir=k==='n'?1:-1}renderHead();renderTree();markSel(false);if(wasA!==(sortK==='a')){domMemo.clear();drawMap();renderTop()}});
+tb.addEventListener('click',e=>{const r=e.target.closest('.r');if(!r)return;const nd=rows[+r.dataset.i][0];if(e.target.closest('.tw[data-t]'))toggle(nd);select(nd,false)});
+tb.addEventListener('dblclick',e=>{const r=e.target.closest('.r');if(!r||e.target.closest('.tw'))return;const nd=rows[+r.dataset.i][0];if(canOpen(nd))toggle(nd);else if(!nd.dir&&!(nd.fl&FL.UNACC))act('open',nd)});
+tb.addEventListener('contextmenu',e=>{const r=e.target.closest('.r');if(!r)return;e.preventDefault();const nd=rows[+r.dataset.i][0];select(nd,false);menuFor(nd,e.clientX,e.clientY)});
+tree.addEventListener('keydown',e=>{
+ if(!rows.length)return;let i=Math.max(0,rows.findIndex(r=>r[0]===sel));const nd=rows[i][0],k=e.key;
+ if(k==='Delete'&&sel){e.preventDefault();if(!e.shiftKey&&recOk(sel))confirmDel(sel,true);else if(delOk(sel))confirmDel(sel,false);return}
+ if(k==='c'&&(e.ctrlKey||e.metaKey)&&sel){e.preventDefault();copy(pathOf(sel));return}
+ if(k==='ContextMenu'||(k==='F10'&&e.shiftKey)){e.preventDefault();const b=tb.children[i].getBoundingClientRect();menuFor(nd,b.left+40,b.bottom);return}
+ if(k==='ArrowDown')i=Math.min(rows.length-1,i+1);
+ else if(k==='ArrowUp')i=Math.max(0,i-1);
+ else if(k==='Home')i=0;
+ else if(k==='End')i=rows.length-1;
+ else if(k==='ArrowRight'){if(canOpen(nd)){if(!open.has(nd))toggle(nd);else i=Math.min(rows.length-1,i+1)}}
+ else if(k==='ArrowLeft'){if(open.has(nd)&&canOpen(nd))toggle(nd);else if(nd.p)i=rows.findIndex(r=>r[0]===nd.p)}
+ else if(k==='Enter'){toggle(nd)}
+ else return;
+ e.preventDefault();select(rows[i][0]);
+});
+
+/* ---------- mapa (treemap squarified) ---------- */
+const fig=$('#fig'),cv=$('#cv'),cv2=$('#cv2'),ctx=cv.getContext('2d'),ctx2=cv2.getContext('2d'),tip=$('#tip');
+let hits=[],rectOf=new Map(),labels=[],zoom=null,hover=null,W=0,H=0,crumbNodes=[];
+const domMemo=new Map();
+function domCat(nd){
+ if(!nd.dir)return catOf(nd);
+ if(domMemo.has(nd))return domMemo.get(nd);
+ let best=null;for(const c of nd.x)if(!best||M(c)>M(best))best=c;
+ const res=nd.rs>0&&(!best||nd.rs>=M(best))?KIND[nd.k].cat:best?domCat(best):'other';
+ domMemo.set(nd,res);return res;
+}
+const hp=document.createElement('canvas');hp.width=hp.height=8;
+{const h=hp.getContext('2d');h.fillStyle='#e9e9e9';h.fillRect(0,0,8,8);h.strokeStyle='#a5a5a5';h.lineWidth=1.3;h.beginPath();h.moveTo(0,8);h.lineTo(8,0);h.moveTo(-2,2);h.lineTo(2,-2);h.moveTo(6,10);h.lineTo(10,6);h.stroke()}
+const hatch=ctx.createPattern(hp,'repeat');
+function squarify(items,x,y,w,h,tot,out){
+ let i=0,rem=tot;
+ while(i<items.length&&w>0&&h>0){
+  const scale=w*h/rem,side=Math.min(w,h),big=M(items[i])*scale;
+  let j=i,sum=0,worst=Infinity;
+  while(j<items.length){const v=M(items[j])*scale,s2=sum+v,wr=Math.max(side*side*big/(s2*s2),(s2*s2)/(side*side*v));if(j>i&&wr>worst)break;worst=wr;sum=s2;j++}
+  let rt=0;for(let k=i;k<j;k++)rt+=M(items[k]);
+  if(w>=h){const cw=sum/h;let yy=y;for(let k=i;k<j;k++){const hh=M(items[k])*scale/cw;out.push([items[k],x,yy,cw,hh]);yy+=hh}x+=cw;w-=cw}
+  else{const rh=sum/w;let xx=x;for(let k=i;k<j;k++){const ww=M(items[k])*scale/rh;out.push([items[k],xx,y,ww,rh]);xx+=ww}y+=rh;h-=rh}
+  rem-=rt;i=j;
+ }
+}
+function leaf(nd,x,y,w,h){
+ if(nd.fl&FL.UNACC){ctx.fillStyle=hatch;ctx.fillRect(x,y,w,h);return}
+ const P=PAL[domCat(nd)];
+ if(w<4||h<4){ctx.fillStyle=P.b;ctx.fillRect(x,y,w,h);return}
+ const g=ctx.createRadialGradient(x+w*.38,y+h*.32,0,x+w*.5,y+h*.5,Math.hypot(w,h)*.62);
+ g.addColorStop(0,P.l);g.addColorStop(.55,P.b);g.addColorStop(1,P.d);
+ ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+}
+function lay(nd,x,y,w,h,dep){
+ rectOf.set(nd,[x,y,w,h]);hits.push([nd,x,y,w,h]);
+ if(dep===1&&w>80&&h>28)labels.push([nd,x,y,w,h]);
+ if(nd.dir&&!(nd.fl&(FL.LINK|FL.DENY))&&w>=5&&h>=5&&w*h>=90&&dep<16){
+  const kids=gen(nd).filter(c=>M(c)>0).sort((a,b)=>M(b)-M(a)),tot=kids.reduce((t,c)=>t+M(c),0);
+  if(kids.length&&tot>0){const pd=dep>0&&w>10&&h>10?1:0,out=[];squarify(kids,x+pd,y+pd,w-2*pd,h-2*pd,tot,out);for(const o of out)lay(o[0],o[1],o[2],o[3],o[4],dep+1);return}
+ }
+ leaf(nd,x,y,w,h);
+}
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawMap(){
+ W=fig.clientWidth;H=fig.clientHeight;if(!W||!H||!root)return;
+ const dpr=window.devicePixelRatio||1;
+ for(const c of [cv,cv2]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx2.setTransform(dpr,0,0,dpr,0,0);
+ ctx.fillStyle='#26303b';ctx.fillRect(0,0,W,H);
+ hits=[];rectOf=new Map();labels=[];
+ lay(zoom,0,0,W,H,0);
+ ctx.font='600 13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';ctx.textBaseline='middle';
+ for(const[nd,x,y,w]of labels){
+  let t=nd.n+'   '+fmt(M(nd));if(ctx.measureText(t).width>w-20)t=nd.n;
+  while(t.length>2&&ctx.measureText(t).width>w-20)t=t.slice(0,-2)+'…';
+  if(t.length<3)continue;
+  const tw=ctx.measureText(t).width;
+  ctx.fillStyle='rgba(16,20,26,.74)';rrect(ctx,x+4,y+4,tw+12,21,4);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillText(t,x+10,y+15);
+ }
+ drawOv();
+}
+function drawOv(){
+ if(!W)return;ctx2.clearRect(0,0,W,H);
+ if(hover&&rectOf.has(hover)){ctx2.fillStyle='rgba(255,255,255,.3)';ctx2.fillRect(...rectOf.get(hover))}
+ if(sel&&sel!==zoom&&isUnder(sel,zoom)){let q=sel;while(q&&!rectOf.has(q))q=q.p;if(q&&q!==zoom){const[x,y,w,h]=rectOf.get(q);ctx2.lineWidth=3;ctx2.strokeStyle='#fff';ctx2.strokeRect(x+1.5,y+1.5,Math.max(0,w-3),Math.max(0,h-3));ctx2.lineWidth=1;ctx2.strokeStyle='#000';ctx2.strokeRect(x+.5,y+.5,Math.max(0,w-1),Math.max(0,h-1))}}
+}
+function hitAt(px,py){for(let i=hits.length-1;i>=0;i--){const[nd,x,y,w,h]=hits[i];if(px>=x&&px<x+w&&py>=y&&py<y+h)return nd}return null}
+const mpos=e=>{const b=cv2.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+cv2.addEventListener('mousemove',e=>{
+ const nd=hitAt(...mpos(e));if(nd!==hover){hover=nd;drawOv()}
+ if(!nd){tip.style.display='none';return}
+ tip.innerHTML=nd.fl&FL.UNACC?`<b>Espacio no contabilizado</b><div>${fmt(nd.a)}</div><div class="p">Instantáneas de volumen, metadatos de NTFS y carpetas sin acceso.</div>`:`<b>${esc(nd.n)}</b><div class="p">${esc(pathOf(nd.p||nd))}</div><div>${fmt(nd.s)}, en disco ${fmt(nd.a)}</div><div>${pct(M(nd)/Math.max(1,M(zoom)))} de ${esc(zoom===root?'C:':zoom.n)}${nd.dir?', '+num(nd.f)+' ficheros':''}</div>`;
+ tip.style.display='block';
+ const tw=tip.offsetWidth,th=tip.offsetHeight;
+ tip.style.left=Math.min(e.clientX+14,innerWidth-tw-8)+'px';tip.style.top=(e.clientY+18+th>innerHeight?e.clientY-th-10:e.clientY+18)+'px';
+});
+cv2.addEventListener('mouseleave',()=>{hover=null;tip.style.display='none';drawOv()});
+cv2.addEventListener('click',e=>{const nd=hitAt(...mpos(e));if(nd)reveal(nd)});
+cv2.addEventListener('dblclick',e=>{let q=hitAt(...mpos(e));while(q&&q.p&&q.p!==zoom)q=q.p;if(q&&q.p===zoom&&canOpen(q)){zoom=q;hover=null;tip.style.display='none';drawMap();crumb()}});
+cv2.addEventListener('contextmenu',e=>{e.preventDefault();const nd=hitAt(...mpos(e));if(!nd)return;tip.style.display='none';reveal(nd);menuFor(nd,e.clientX,e.clientY)});
+function crumb(){
+ crumbNodes=[];for(let q=zoom;q;q=q.p)crumbNodes.unshift(q);
+ $('#crumb').innerHTML=`<button class="btn sm" id="up"${zoom===root?' disabled':''}>${UPI}Subir</button>`+crumbNodes.map((q,i)=>`${i?'<span class="sep">›</span>':''}<a data-z="${i}">${esc(q===root?'C:\\':q.n)}</a>`).join('');
+}
+$('#crumb').addEventListener('click',e=>{if(e.target.closest('#up')&&zoom.p){zoom=zoom.p}else{const a=e.target.closest('[data-z]');if(!a)return;zoom=crumbNodes[+a.dataset.z]}drawMap();crumb()});
+const ro=new ResizeObserver(()=>drawMap());ro.observe(fig);
+
+/* ---------- ficheros más grandes y por tipo ---------- */
+class Heap{constructor(){this.a=[]}get n(){return this.a.length}push(x){const a=this.a;a.push(x);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p].s>=a[i].s)break;[a[p],a[i]]=[a[i],a[p]];i=p}}pop(){const a=this.a,t=a[0],l=a.pop();if(a.length){a[0]=l;let i=0;for(;;){let m=i;const L=2*i+1,R=L+1;if(L<a.length&&a[L].s>a[m].s)m=L;if(R<a.length&&a[R].s>a[m].s)m=R;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return t}}
+function topFiles(ext){const h=new Heap(),out=[];let ex=0;h.push(root);while(h.n&&out.length<60&&ex<5000){const nd=h.pop();if(!nd.dir){if(!(nd.fl&FL.UNACC)&&(ext==null||extKey(nd)===ext))out.push(nd);continue}if(nd.fl&(FL.LINK|FL.DENY))continue;ex++;for(const c of gen(nd))h.push(c)}return out}
+const extLabel=e=>e==='$'?'(metadatos NTFS)':e===''?'(sin extensión)':'.'+e;
+const extCat=e=>e==='$'?'sys':e===''?'cache':(EXT2CAT[e]||'other');
+function typeStats(){
+ const m=new Map(),add=(e,s,f)=>{let o=m.get(e);if(!o)m.set(e,o={e,s:0,f:0});o.s+=s;o.f+=f};
+ const walk=nd=>{if(nd.fl&FL.UNACC)return;if(!nd.dir){add(extKey(nd),nd.s,1);return}for(const c of nd.x)walk(c);if(nd.rs>0){const K=KIND[nd.k];for(const e in K.mix)add(e,nd.rs*K.mix[e]/K.mt,nd.rf*K.mix[e]/K.mt)}};
+ walk(root);return[...m.values()].sort((a,b)=>b.s-a.s);
+}
+let topExt=null,topRows=[],typeRows=[];
+function renderTop(){
+ topRows=topFiles(topExt);
+ $('#topbar').innerHTML=`<span>Los ficheros más grandes de C:</span>${topExt!=null?`<span class="chip">Solo ${esc(extLabel(topExt))}<button id="unf" aria-label="Quitar filtro">✕</button></span>`:''}<span class="hint">Doble clic: mostrar en el árbol</span>`;
+ $('#toplist').innerHTML=`<div class="th lg"><div>Nombre</div><div class="num">Tamaño</div><div>Carpeta</div><div class="num l-m">Modificado</div></div>`+topRows.map((nd,i)=>`<div class="r lg${nd===sel?' sel':''}" data-i="${i}"><div class="nm">${icon(nd)}<span class="tx">${esc(nd.n)}</span></div><div class="num">${fmt(nd.s)}</div><div class="pth">${esc(pathOf(nd.p))}</div><div class="num l-m">${dfmt.format(nd.m)}</div></div>`).join('')+`<div class="foot">${topRows.length?`En el mockup se listan ${topRows.length}; el programa guarda los 1.000 mayores.`:'No hay ficheros de ese tipo entre los mayores del mockup.'}</div>`;
+}
+function renderTypes(){
+ typeRows=typeStats();const tot=typeRows.reduce((t,o)=>t+o.s,0)||1;
+ $('#typelist').innerHTML=`<div class="th yg"><div>Extensión</div><div class="y-c">Tipo</div><div class="num">Tamaño</div><div>% del total</div><div class="num y-f">Ficheros</div></div>`+typeRows.slice(0,40).map((o,i)=>`<div class="r yg" data-i="${i}"><div><span class="sw" style="background:${CATS[extCat(o.e)][1]}"></span>${esc(extLabel(o.e))}</div><div class="y-c pth">${CATS[extCat(o.e)][0]}</div><div class="num">${fmt(o.s)}</div><div class="cp"><span class="pb"><i style="width:${(o.s/tot*100).toFixed(2)}%"></i></span><span class="num pv">${pct(o.s/tot)}</span></div><div class="num y-f">${num(o.f)}</div></div>`).join('');
+ const cs={};for(const o of typeRows){const c=extCat(o.e);cs[c]=(cs[c]||0)+o.s}
+ $('#legend').innerHTML=Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([c])=>`<span><i class="sw" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span>`).join('')+'<span><i class="sw" style="background:repeating-linear-gradient(45deg,#e9e9e9 0 3px,#a5a5a5 3px 4px)"></i>Sin contabilizar</span>';
+}
+function listSel(box,i){const o=box.querySelector('.r.sel');if(o)o.classList.remove('sel');const el=box.querySelector(`.r[data-i="${i}"]`);if(el)el.classList.add('sel')}
+$('#toplist').addEventListener('click',e=>{const r=e.target.closest('.r');if(!r)return;listSel($('#toplist'),r.dataset.i);say(pathOf(topRows[+r.dataset.i]))});
+$('#toplist').addEventListener('dblclick',e=>{const r=e.target.closest('.r');if(r)reveal(topRows[+r.dataset.i])});
+$('#toplist').addEventListener('contextmenu',e=>{const r=e.target.closest('.r');if(!r)return;e.preventDefault();listSel($('#toplist'),r.dataset.i);menuFor(topRows[+r.dataset.i],e.clientX,e.clientY)});
+$('#topbar').addEventListener('click',e=>{if(e.target.closest('#unf')){topExt=null;renderTop()}});
+$('#typelist').addEventListener('click',e=>{const r=e.target.closest('.r');if(r)listSel($('#typelist'),r.dataset.i)});
+$('#typelist').addEventListener('dblclick',e=>{const r=e.target.closest('.r');if(!r)return;topExt=typeRows[+r.dataset.i].e;renderTop();showTab('top')});
+function showTab(t){for(const b of document.querySelectorAll('.tab'))b.classList.toggle('on',b.dataset.tab===t);for(const p of document.querySelectorAll('.pane'))p.classList.toggle('on',p.id==='p-'+t)}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)showTab(b.dataset.tab)});
+
+/* ---------- menú contextual y acciones ---------- */
+const menu=$('#menu');let menuNode=null;
+const recOk=nd=>nd!==root&&!(nd.fl&(FL.UNACC|FL.META|FL.DENY|FL.LINK))&&!isUnder(nd,root.x.find(c=>c.n==='$Recycle.Bin'));
+const delOk=nd=>nd!==root&&!(nd.fl&(FL.UNACC|FL.META|FL.DENY))&&nd.n!=='$Recycle.Bin';
+function menuFor(nd,x,y){
+ menuNode=nd;const un=nd.fl&FL.UNACC,deny=nd.fl&FL.DENY;
+ const it=[['exp','Abrir en el Explorador','',un],['open','Abrir','Entrar',un||deny],['copy','Copiar ruta','Ctrl+C',un],0,['rec','Enviar a la papelera','Supr',!recOk(nd)],['del','Eliminar permanentemente…','Mayús+Supr',!delOk(nd)],0,deny?['elev','Reiniciar como admin para ver dentro','',false]:['res','Reescanear esta carpeta','',un||!nd.dir||(nd.fl&FL.LINK)],['map','Mostrar en el mapa','',false],0,['prop','Propiedades','Alt+Entrar',un]];
+ menu.innerHTML=it.map(o=>o?`<div class="mi${o[3]?' dis':''}" data-a="${o[0]}" role="menuitem"><span>${o[1]}</span><span class="k">${o[2]}</span></div>`:'<hr>').join('');
+ menu.style.display='block';const mw=menu.offsetWidth,mh=menu.offsetHeight;
+ menu.style.left=Math.max(4,Math.min(x,innerWidth-mw-6))+'px';menu.style.top=Math.max(4,Math.min(y,innerHeight-mh-6))+'px';
+}
+const hideMenu=()=>{menu.style.display='none'};
+menu.addEventListener('click',e=>{const m=e.target.closest('.mi');if(!m||m.classList.contains('dis'))return;hideMenu();act(m.dataset.a,menuNode)});
+document.addEventListener('click',e=>{if(!menu.contains(e.target))hideMenu()});
+document.addEventListener('scroll',hideMenu,true);
+function act(a,nd){
+ const p=pathOf(nd),nm=nd===root?'C:\\':nd.n;
+ if(a==='exp')say(`Abriría el Explorador en ${nd===root?p:pathOf(nd.p)} con «${nm}» seleccionado.`);
+ else if(a==='open')say(nd.dir?`Abriría la carpeta ${p} en el Explorador.`:`Abriría «${nm}» con su programa.`);
+ else if(a==='copy')copy(p);
+ else if(a==='rec')confirmDel(nd,true);
+ else if(a==='del')confirmDel(nd,false);
+ else if(a==='elev')uac();
+ else if(a==='res'){say(`Reescaneando ${p}…`);setTimeout(()=>say(`Reescaneada ${p} en 0,4 s: sin cambios.`),700)}
+ else if(a==='map'){zoom=canOpen(nd)?nd:(nd.p||root);showTab('map');sel=nd;drawMap();crumb()}
+ else if(a==='prop')say(`Abriría la ventana de Propiedades de Windows de «${nm}».`);
+}
+function copy(t){const no=()=>say('Ruta: '+t+'  (el navegador no deja copiarla aquí)');try{navigator.clipboard.writeText(t).then(()=>say('Ruta copiada: '+t),no)}catch(e){no()}}
+const msg=$('#msg');function say(t){msg.textContent=t;msg.title=t}
+
+/* ---------- borrar ---------- */
+const dlgbg=$('#dlgbg');let dlgNode=null,dlgRec=true;
+function confirmDel(nd,rec){
+ dlgNode=nd;dlgRec=rec;
+ $('#dlgI').innerHTML=rec?BIN:WARN;
+ $('#dlgH').textContent=rec?'¿Enviar a la papelera?':'¿Eliminar permanentemente?';
+ $('#dlgT').innerHTML=`<b>${esc(nd.n)}</b><br>${esc(pathOf(nd))}<br>${fmt(nd.s)}${nd.dir?', '+num(nd.f)+' ficheros':''}`;
+ $('#dlgN').textContent=rec?'Seguirá ocupando espacio en C: hasta que vacíes la papelera.':`No se puede deshacer. Se liberarán ${fmt(nd.a)} en C:.`;
+ const ok=$('#dlgOk');ok.textContent=rec?'Enviar a la papelera':'Eliminar';ok.className='btn '+(rec?'pri':'danger');
+ dlgbg.classList.add('on');(rec?ok:$('#dlgNo')).focus();
+}
+const closeDlg=()=>{dlgbg.classList.remove('on');tree.focus()};
+$('#dlgNo').addEventListener('click',closeDlg);
+$('#dlgOk').addEventListener('click',()=>{closeDlg();removeNode(dlgNode,dlgRec)});
+function removeNode(nd,rec){
+ const par=nd.p;gen(par);
+ par.c.splice(par.c.indexOf(nd),1);
+ const xi=par.x.indexOf(nd);if(xi>=0)par.x.splice(xi,1);else{par.rs-=nd.s;par.rf-=nd.f}
+ const ds=nd.s,da=nd.a,df=nd.f,dd=nd.dir?nd.d+1:0;
+ for(let q=par;q;q=q.p){q.s-=ds;q.a-=da;q.f-=df;q.d-=dd}
+ const old=nd.n;
+ if(rec){
+  const b=binNode();gen(b);const r=mkr(hash(old+UID));const e=extOf(old);
+  nd.n=fill('$R{u}',r)+(e&&!nd.dir?'.'+e:'');nd.p=b;b.c.push(nd);b.x.push(nd);
+  for(let q=b;q;q=q.p){q.s+=ds;q.a+=da;q.f+=df;q.d+=dd}
+  say(`«${old}» está en la papelera: sigue ocupando ${fmt(ds)} hasta que la vacíes.`);
+ }else{USED-=da;say(`Eliminado «${old}». Liberados ${fmt(da)}.`)}
+ if(isUnder(zoom,nd)||zoom===nd)zoom=par;
+ sel=par;domMemo.clear();renderAll(false);
+}
+
+/* ---------- escaneo, modo y elevación ---------- */
+let scanning=false,raf=0;
+const SAMPLE=[];
+function scan(){
+ if(scanning)return;scanning=true;hideMenu();
+ $('#ovL').classList.add('on');$('#ovR').classList.add('on');$('#cancel').disabled=false;$('#scan').disabled=true;
+ const t0=performance.now(),dur=mode==='mft'?2800:6000,tot=root?root.f+root.d:1300000;
+ const step=()=>{
+  if(!scanning)return;
+  const t=performance.now()-t0,p=Math.min(1,t/dur);
+  if(mode==='mft'){$('#pgT').textContent='Leyendo la MFT de C:';$('#pgS').textContent=`${nf1.format(3.4*p)} GB de 3,4 GB, ${num(tot*p)} registros`;$('#pgP').textContent=nf1.format(t/1000)+' s'}
+  else{$('#pgT').textContent='Recorriendo las carpetas de C: con 16 hilos';$('#pgS').textContent=`${num(tot*p*.97)} elementos, ${nf1.format(t/1000*7)} s`;$('#pgP').textContent=SAMPLE[Math.floor(t/140)%SAMPLE.length]||''}
+  $('#pgB').style.width=(p*100)+'%';
+  if(p<1)raf=requestAnimationFrame(step);else finish();
+ };step();
+}
+function endScan(){scanning=false;cancelAnimationFrame(raf);$('#ovL').classList.remove('on');$('#ovR').classList.remove('on');$('#cancel').disabled=true;$('#scan').disabled=false}
+function finish(){endScan();boot();say(mode==='mft'?'Escaneo terminado leyendo la MFT.':'Escaneo terminado en modo normal: hay carpetas sin acceso y más espacio sin contabilizar.')}
+$('#cancel').addEventListener('click',()=>{if(scanning){endScan();say('Escaneo cancelado. Se mantiene el resultado anterior.')}});
+$('#scan').addEventListener('click',scan);
+function setMode(m){if(scanning)return;mode=m;scanTime=m==='mft'?'2,8 s':'41,6 s';renderMode();scan()}
+function renderMode(){
+ $('#mode').innerHTML=mode==='mft'?`<span class="pill mft">${BOLT}Lectura directa de la MFT</span>`:`<span class="pill walk">Modo normal, sin administrador</span><button class="btn" id="elev">${SHIELD}Reiniciar como admin</button>`;
+ $('#wt').textContent='MyaFolderSize — C:\\'+(mode==='mft'?' (Administrador)':'');
+ for(const b of document.querySelectorAll('#seg button'))b.classList.toggle('on',b.dataset.m===mode);
+}
+$('#mode').addEventListener('click',e=>{if(e.target.closest('#elev'))uac()});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&b.dataset.m!==mode)setMode(b.dataset.m)});
+$('#sim').addEventListener('click',scan);
+const uacbg=$('#uacbg');
+function uac(){uacbg.classList.add('on');$('#uacY').focus()}
+$('#uacY').addEventListener('click',()=>{uacbg.classList.remove('on');setMode('mft')});
+$('#uacN').addEventListener('click',()=>{uacbg.classList.remove('on');say('Sigues en modo normal: las carpetas protegidas salen como «sin acceso».')});
+$('#drive').addEventListener('change',e=>{if(e.target.value!=='C'){e.target.value='C';say('En el mockup solo hay datos de ejemplo de C:.')}});
+$('#pick').addEventListener('click',()=>say('Abriría el selector de carpetas de Windows. Una carpeta suelta se recorre en modo normal, sin MFT.'));
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){hideMenu();if(dlgbg.classList.contains('on'))closeDlg();uacbg.classList.remove('on')}
+ if(e.key==='F5'){e.preventDefault();scan()}
+});
+
+/* ---------- separador ---------- */
+const split=$('#split'),main=$('#main');
+split.addEventListener('pointerdown',e=>{split.setPointerCapture(e.pointerId);const mv=ev=>{const b=main.getBoundingClientRect();const x=Math.min(Math.max(ev.clientX-b.left,b.width*.3),b.width*.78);main.style.setProperty('--lw',x+'px')};const up=()=>{split.removeEventListener('pointermove',mv);split.removeEventListener('pointerup',up)};split.addEventListener('pointermove',mv);split.addEventListener('pointerup',up)});
+
+/* ---------- estado y arranque ---------- */
+function renderStatus(){
+ $('#stCount').textContent=num(root.f+root.d)+' elementos';
+ $('#stTime').textContent='Escaneado en '+scanTime;
+ $('#stMode').textContent=mode==='mft'?'MFT':'Modo normal';
+ const u=USED/TOTAL;
+ $('#stVol').innerHTML=`Usado ${fmt(USED)}, libre ${fmt(TOTAL-USED)}<span class="vbar"><i class="${u>.9?'full':''}" style="width:${(u*100).toFixed(1)}%"></i></span>`;
+}
+function renderAll(scroll){renderHead();renderTree();markSel(scroll);crumb();drawMap();renderTop();renderTypes();renderStatus()}
+function boot(){
+ root=buildAll(mode);zoom=root;domMemo.clear();
+ const users=root.x.find(c=>c.n==='Users'),usr=users.x.find(c=>c.n==='usuario');
+ open=new Set([root,users,usr]);sel=usr.x.find(c=>c.n==='AppData');
+ SAMPLE.length=0;const walk=(nd,d)=>{if(d>4)return;for(const c of nd.x)if(c.dir){SAMPLE.push(pathOf(c));walk(c,d+1)}};walk(root,0);
+ renderMode();renderAll(true);say(pathOf(sel));
+}
+boot();
+}
+</script>
+</body>
+</html>
