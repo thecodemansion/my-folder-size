@@ -28,7 +28,7 @@ El paquete es un MSIX que firma la propia Store, así que no hace falta comprar 
      - Contacto de soporte: `contacto@myaconsulting.tech`
    - **Clasificación por edades:** el cuestionario IARC. Es una utilidad sin contenido ni comunicación entre usuarios.
    - **Paquetes:** sube el `.msix`. Partner Center pedirá justificar las capacidades restringidas; los textos están más abajo.
-   - **Ficha de la Store (español de España):** usa los textos de abajo y al menos una captura de 1366×768 o mayor. Las capturas no deben enseñar datos personales: mejor un escaneo de una carpeta de prueba.
+   - **Ficha de la Store (español de España):** usa los textos y las capturas de abajo, en ese orden. La primera es la que sale en los resultados de búsqueda.
    - **Opciones de envío** → *Notas para la certificación:* el texto de abajo.
 6. **Envíalo.** La certificación tarda hasta unos tres días laborables.
 
@@ -62,6 +62,24 @@ Para probar antes de publicar, en *Disponibilidad* puedes dejar la ficha oculta 
 **Palabras clave:** espacio en disco · analizador de disco · tamaño de carpetas · liberar espacio · limpiador · treemap · almacenamiento
 
 **Novedades de esta versión:** las viñetas de la versión en [CHANGELOG.md](../CHANGELOG.md).
+
+## Capturas
+
+Están en [capturas/](capturas/), en PNG de 1920×1080 (la Store pide al menos 1366×768). Súbelas en este orden y pega en cada una su texto; la Store admite hasta 200 caracteres.
+
+| Captura | Texto |
+|---|---|
+| `1-disco.png` | Todo el disco de un vistazo: las carpetas ordenadas por tamaño y un mapa en el que cada fichero es un bloque de su tamaño, coloreado por tipo. |
+| `2-mapa.png` | Entra en cualquier carpeta del mapa y mira qué la llena. Con «Subir» o la ruta de arriba vuelves atrás. |
+| `3-ficheros.png` | Los ficheros más grandes del disco, estén donde estén. Con doble clic los encuentras en el árbol. |
+| `4-tipos.png` | Cuánto ocupa cada tipo de fichero: juegos, vídeos, discos virtuales, cachés… |
+| `5-liberar.png` | Libera espacio sin riesgo: solo temporales, cachés y lo que Windows vuelve a crear. Tus ficheros no se tocan. |
+
+No salen datos de nadie: es un disco inventado, el de una usuaria «Ana». Para rehacerlas (por ejemplo, después de cambiar la interfaz) ejecuta `.\msix\capturas.ps1`:
+
+- Compila `MyFolderSizeDemo`, una versión de demostración (`MFS_DEMO`, en [src/demo.cpp](../src/demo.cpp)) que no lee el disco: enseña el inventado. Su limpiador simula la limpieza y no borra nada, y en el clic derecho no se puede enviar a la papelera ni eliminar.
+- Abre el programa, lo maneja solo y deja las cinco PNG en `msix\capturas\`. Con `-SinCompilar` usa el `.exe` que ya haya.
+- Mientras trabaja, no muevas ni cierres su ventana.
 
 ## Justificación de las capacidades restringidas
 

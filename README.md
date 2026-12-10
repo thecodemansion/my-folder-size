@@ -137,6 +137,8 @@ El actualizador busca en cada release un `.exe` con «MyFolderSize» en el nombr
 
 La identidad del paquete está en `msix\identidad.json`. Los pasos en Partner Center, los textos de la ficha y la justificación de las capacidades están en [msix/TIENDA.md](msix/TIENDA.md).
 
+Las capturas de la ficha se hacen con `.\msix\capturas.ps1`, que usa una versión de demostración con un disco inventado (`MyFolderSizeDemo`) para que no salga ningún dato real.
+
 ## Estructura del código
 
 | Fichero | Qué hace |
@@ -157,7 +159,8 @@ La identidad del paquete está en `msix\identidad.json`. Los pasos en Partner Ce
 | `src/actions.cpp` | Acciones del clic derecho |
 | `src/format.*` | Formato de tamaños y números |
 | `src/cli.cpp` | `mfs.exe`, la versión de consola |
+| `src/demo.*` | Disco inventado de la versión de demostración (`MFS_DEMO`), para las capturas |
 | `mockup/index.html` | Maqueta HTML de la interfaz |
 | `web/` | La web del programa. Se publica sola en GitHub Pages al cambiar en `main` (`.github/workflows/pages.yml`) |
-| `msix/` | Paquete de la Microsoft Store: plantilla del manifiesto, identidad, logos (`logos.ps1` los genera) y guía de publicación |
+| `msix/` | Paquete de la Microsoft Store: plantilla del manifiesto, identidad, logos (`logos.ps1` los genera), capturas de la ficha (`capturas.ps1` las genera) y guía de publicación |
 | `store.ps1` | Crea el paquete MSIX |

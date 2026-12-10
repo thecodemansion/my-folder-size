@@ -1,5 +1,6 @@
 // Acciones sobre un elemento: menú contextual, Explorador, papelera, borrar, reescanear, propiedades.
 #include "ui.h"
+#include "demo.h"
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
@@ -111,6 +112,9 @@ void DeleteNode(uint32_t node, bool recycle) {
 }  // namespace
 
 bool CanRecycle(uint32_t node) {
+#if MFS_DEMO
+    if (node != NONE) return false;  // la demostración no borra nada
+#endif
     if (!Live(node) || node == 0 || g.scanning) return false;
     if (N(node).flags & (NF_UNACC | NF_META | NF_DENIED | NF_LINK)) return false;
     if (Virtual(node)) return false;
@@ -119,6 +123,9 @@ bool CanRecycle(uint32_t node) {
 }
 
 bool CanDelete(uint32_t node) {
+#if MFS_DEMO
+    if (node != NONE) return false;
+#endif
     if (!Live(node) || node == 0 || g.scanning) return false;
     if (N(node).flags & (NF_UNACC | NF_META | NF_DENIED)) return false;
     if (Virtual(node) || node == g.tree->bin) return false;

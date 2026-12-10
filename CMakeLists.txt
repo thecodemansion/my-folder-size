@@ -15,7 +15,7 @@ add_link_options("$<$<CONFIG:Release>:/LTCG;/OPT:REF;/OPT:ICF>")
 configure_file(src/version.h.in ${CMAKE_BINARY_DIR}/generated/version.h @ONLY)
 
 # Núcleo: modelo, escáneres y limpiador, compartido por la ventana y la línea de comandos
-add_library(mfscore STATIC
+set(MFS_CORE_SRC
   src/model.cpp
   src/format.cpp
   src/volume.cpp
@@ -23,11 +23,13 @@ add_library(mfscore STATIC
   src/scan_walk.cpp
   src/clean.cpp
 )
+set(MFS_CORE_LIBS shlwapi shell32 ole32 oleaut32 wbemuuid advapi32)
+add_library(mfscore STATIC ${MFS_CORE_SRC})
 target_include_directories(mfscore PUBLIC src ${CMAKE_BINARY_DIR}/generated)
-target_link_libraries(mfscore PUBLIC shlwapi shell32 ole32 oleaut32 wbemuuid advapi32)
+target_link_libraries(mfscore PUBLIC ${MFS_CORE_LIBS})
 
 # Programa con ventana
-add_executable(MyFolderSize WIN32
+set(MFS_UI_SRC
   src/main.cpp
   src/ui_main.cpp
   src/ui_tree.cpp
@@ -40,7 +42,9 @@ add_executable(MyFolderSize WIN32
   app.rc
   app.manifest
 )
-target_link_libraries(MyFolderSize PRIVATE mfscore comctl32 uxtheme msimg32 winhttp bcrypt)
+set(MFS_UI_LIBS comctl32 uxtheme msimg32 winhttp bcrypt)
+add_executable(MyFolderSize WIN32 ${MFS_UI_SRC})
+target_link_libraries(MyFolderSize PRIVATE mfscore ${MFS_UI_LIBS})
 
 # Compilación para la Microsoft Store (store.ps1 la hace en build\store): sin el actualizador de GitHub
 # y sin pedir administrador al arrancar
@@ -52,3 +56,12 @@ endif()
 # Línea de comandos para pruebas y medidas: mfs.exe
 add_executable(mfs src/cli.cpp)
 target_link_libraries(mfs PRIVATE mfscore)
+
+# Versión de demostración para las capturas de la Store (msix/capturas.ps1): enseña un disco inventado,
+# no lee el disco de verdad ni borra nada. No se compila con el resto: --target MyFolderSizeDemo
+add_executable(MyFolderSizeDemo WIN32 EXCLUDE_FROM_ALL ${MFS_CORE_SRC} ${MFS_UI_SRC} src/demo.cpp)
+target_include_directories(MyFolderSizeDemo PRIVATE src ${CMAKE_BINARY_DIR}/generated)
+target_compile_definitions(MyFolderSizeDemo PRIVATE MFS_DEMO=1 MFS_STORE=1)
+# Los ganchos de la demostración dejan sin usar el código de detrás
+target_compile_options(MyFolderSizeDemo PRIVATE /wd4702)
+target_link_libraries(MyFolderSizeDemo PRIVATE ${MFS_CORE_LIBS} ${MFS_UI_LIBS})

@@ -663,6 +663,9 @@ LRESULT CALLBACK MapProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             else if (wp == VK_RETURN && Live(g.sel) && g.sel != M.zoom) MapZoomTo(g.sel);
             return 0;
         case WM_GETDLGCODE:
+            // Intro hace zoom en lo seleccionado: sin DLGC_WANTMESSAGE, IsDialogMessage se la queda y no llega
+            if (lp && ((const MSG*)lp)->message == WM_KEYDOWN && ((const MSG*)lp)->wParam == VK_RETURN)
+                return DLGC_WANTCHARS | DLGC_WANTARROWS | DLGC_WANTMESSAGE;
             return DLGC_WANTCHARS | DLGC_WANTARROWS;
         case WM_SETFOCUS:
         case WM_KILLFOCUS:

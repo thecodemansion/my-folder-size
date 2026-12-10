@@ -1,8 +1,12 @@
 #include "volume.h"
 #include "model.h"
+#include "demo.h"
 #include <algorithm>
 
 bool IsElevated() {
+#if MFS_DEMO
+    return true;  // la demostración hace como que lee la MFT
+#endif
     HANDLE tok = nullptr;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) return false;
     TOKEN_ELEVATION e{};
@@ -26,6 +30,9 @@ bool EnableBackupPrivilege() {
 }
 
 VolInfo GetVolInfo(const std::wstring& root) {
+#if MFS_DEMO
+    return DemoVolInfo(root);
+#endif
     VolInfo v;
     v.root = root;
     v.type = GetDriveTypeW(root.c_str());
@@ -45,6 +52,9 @@ VolInfo GetVolInfo(const std::wstring& root) {
 }
 
 std::vector<VolInfo> ListDrives() {
+#if MFS_DEMO
+    return DemoDrives();
+#endif
     std::vector<VolInfo> out;
     DWORD mask = GetLogicalDrives();
     for (int i = 0; i < 26; ++i) {
@@ -90,6 +100,10 @@ std::wstring LongPath(const std::wstring& p) {
 }
 
 std::unique_ptr<Tree> Scan(const std::wstring& target0, ScanMode mode, ScanProgress& prog, std::wstring& err) {
+#if MFS_DEMO
+    (void)mode;
+    return DemoScan(target0, prog, err);
+#endif
     LARGE_INTEGER f, t0, t1;
     QueryPerformanceFrequency(&f);
     QueryPerformanceCounter(&t0);

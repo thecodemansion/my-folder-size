@@ -2,6 +2,7 @@
 // GetFileInformationByHandleEx y búferes grandes (una llamada trae cientos de entradas).
 #include "model.h"
 #include "volume.h"
+#include "demo.h"
 #include <algorithm>
 #include <condition_variable>
 #include <thread>
@@ -114,6 +115,10 @@ bool Enumerate(const std::wstring& path, std::vector<uint64_t>& buf, Local& out,
 }  // namespace
 
 std::unique_ptr<Tree> ScanWalk(const std::wstring& path, ScanProgress& prog, std::wstring& err, int threads) {
+#if MFS_DEMO
+    (void)threads;
+    return DemoWalk(path, prog, err);
+#endif
     const double tStart = Now();
     EnableBackupPrivilege();  // con permisos de administrador deja leer carpetas protegidas
     DWORD a = GetFileAttributesW(LongPath(path).c_str());

@@ -4,6 +4,10 @@ Lo que trae cada versión de MyFolderSize. Cada versión publicada en
 [GitHub](https://github.com/thecodemansion/my-folder-size/releases) tiene aquí su apartado, y el programa
 enseña el de la versión que tienes en «⋯ > Novedades».
 
+## [Sin publicar]
+
+- En el mapa, Intro ya hace zoom en lo que tienes seleccionado.
+
 ## [0.1.0] - 2026-12-09
 
 - Árbol de carpetas ordenado por tamaño, con lo que ocupa en disco, el % de su carpeta, ficheros, carpetas y fecha.

@@ -4,6 +4,7 @@
 #include "clean.h"
 #include "format.h"
 #include "volume.h"
+#include "demo.h"
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shlwapi.h>
@@ -406,6 +407,9 @@ std::wstring SystemDriveRoot() {
 }
 
 uint64_t FreeBytes(const std::wstring& root) {
+#if MFS_DEMO
+    return DemoVolInfo(root).free;
+#endif
     ULARGE_INTEGER avail{}, total{}, free{};
     return GetDiskFreeSpaceExW(root.c_str(), &avail, &total, &free) ? free.QuadPart : 0;
 }
@@ -623,10 +627,18 @@ std::vector<CleanItem> CleanCatalog() {
         s.label = Join(win, L"WinSxS") + L" (componentes sustituidos)";
         it.src.push_back(s);
     }
+#if MFS_DEMO
+    DemoCatalog(v);
+#endif
     return v;
 }
 
 void CleanMeasure(CleanItem& it, bool elevated) {
+#if MFS_DEMO
+    (void)elevated;
+    DemoMeasure(it);
+    return;
+#endif
     it.bytes = it.files = it.keep = 0;
     it.denied = false;
     switch (it.kind) {
@@ -688,6 +700,10 @@ void CleanMeasure(CleanItem& it, bool elevated) {
 }
 
 void CleanRun(CleanItem& it, CleanProgress& p) {
+#if MFS_DEMO
+    DemoRun(it, p);  // la demostración no borra nada
+    return;
+#endif
     it.freed = it.skipped = it.skippedBytes = 0;
     it.error.clear();
     const std::wstring root = SystemDriveRoot();
@@ -749,6 +765,9 @@ void CleanRun(CleanItem& it, CleanProgress& p) {
 }
 
 std::vector<CleanInfo> CleanInfos() {
+#if MFS_DEMO
+    return DemoInfos();
+#endif
     std::vector<CleanInfo> out;
     const std::wstring local = Known(FOLDERID_LocalAppData), prof = Known(FOLDERID_Profile), down = Known(FOLDERID_Downloads);
     auto fileInfo = [&](const std::wstring& name, const std::wstring& desc, const std::wstring& path) {
