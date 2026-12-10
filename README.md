@@ -4,6 +4,8 @@ Analizador de espacio en disco para Windows: enseña en qué se te va el disco y
 
 Es un único `.exe` de C++ nativo (Win32). No hay que instalarlo ni necesita .NET ni redistribuibles.
 
+Web: <https://thecodemansion.github.io/my-folder-size/>
+
 ## Qué hace
 
 - **Árbol de carpetas** ordenado por tamaño, con columnas de tamaño, espacio en disco, porcentaje del padre, número de ficheros y carpetas, y fecha de modificación.
@@ -150,3 +152,4 @@ El actualizador busca en cada release un `.exe` con «MyFolderSize» en el nombr
 | `src/format.*` | Formato de tamaños y números |
 | `src/cli.cpp` | `mfs.exe`, la versión de consola |
 | `mockup/index.html` | Maqueta HTML de la interfaz |
+| `web/` | La web del programa. Se publica sola en GitHub Pages al cambiar en `main` (`.github/workflows/pages.yml`) |

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyFolderSize</title>
+<meta name="claude:search" content="Página de presentación de MyFolderSize, un analizador de espacio en disco para Windows. Enseña una recreación de la ventana del programa con un árbol de carpetas y un mapa de bloques de colores (treemap) de un disco de ejemplo, sus funciones, el limpiador de espacio y el botón de descarga. Parecido a WinDirStat, WizTree o TreeSize.">
+<meta name="description" content="MyFolderSize enseña qué ocupa tu disco en un árbol ordenado por tamaño y en un mapa de bloques. Lee la MFT de NTFS: casi 5 millones de ficheros en unos 8 segundos. Gratis, sin instalación, para Windows 10 y 11.">
+<meta property="og:title" content="MyFolderSize: qué ocupa tu disco, de un vistazo">
+<meta property="og:description" content="Analizador de espacio en disco para Windows. Árbol, mapa, ficheros más grandes y un limpiador que no toca tus cosas.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1f2833">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dir" viewBox="0 0 16 16"><path d="M1.5 3.5h5l1.5 1.5h6.5v8.5h-13z" fill="#f2c55c" stroke="#c99a2e"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M3.5 1.5h6l3 3v10h-9z" fill="#fff" stroke="#8a8a8a"/><path d="M9.5 1.5v3h3" fill="none" stroke="#8a8a8a"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10m-4.5-4.5L10 13l4.5-4.5M4 16.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 12 12"><path d="M7 .5 2 7h3.5L4.5 11.5 10 5H6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 12 12"><path d="m2 6.5 2.6 2.5L10 3.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="band dark hero">
+  <div class="wrap">
+    <nav class="nav" aria-label="Principal">
+      <a class="brand" href="./"><img src="icono.png" alt="" width="32" height="32">MyFolderSize</a>
+      <div class="links">
+        <a href="#funciones">Funciones</a>
+        <a href="#limpiador">Limpiador</a>
+        <a href="#privacidad">Privacidad</a>
+        <a href="https://github.com/thecodemansion/my-folder-size">GitHub</a>
+      </div>
+    </nav>
+    <div class="txt">
+      <h1>Qué ocupa tu disco, de un vistazo</h1>
+      <p class="lead">MyFolderSize lee el índice de NTFS y te enseña el disco entero en un árbol ordenado por tamaño y en un mapa de bloques. Gratis, en un solo .exe para Windows 10 y 11, sin instalación.</p>
+      <div class="ctas">
+        <a class="btn pri" href="https://github.com/thecodemansion/my-folder-size/releases/latest/download/MyFolderSize.exe"><svg><use href="#i-down"/></svg>Descargar para Windows</a>
+        <a class="btn sec" href="https://github.com/thecodemansion/my-folder-size">Código en GitHub</a>
+      </div>
+      <p class="meta">Versión 0.1.0 · 0,7 MB · Windows 10 y 11 de 64 bits</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band stage" aria-label="La ventana del programa">
+  <div class="wrap">
+    <div class="win" role="img" aria-label="Ventana de MyFolderSize: árbol de carpetas a la izquierda y mapa del disco a la derecha">
+      <div class="tbar"><img src="icono.png" alt=""><span class="ttl">MyFolderSize — C:\</span>
+        <span class="wc"><i><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></i><i><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></i><i><svg viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10"/></svg></i></span></div>
+      <div class="tools">
+        <span class="tb">C:<svg viewBox="0 0 14 14"><path d="m3 5 4 4 4-4"/></svg></span>
+        <span class="tb"><svg viewBox="0 0 14 14"><path d="M11.5 7A4.5 4.5 0 1 1 9.8 3.5M10 1v3h-3"/></svg><span class="lbl">Escanear</span></span>
+        <span class="tb opt"><svg viewBox="0 0 14 14"><path d="M1.5 3h4l1.2 1.2h5.8V12h-11z"/></svg>Elegir carpeta…</span>
+        <span class="tb off opt">Cancelar</span>
+        <span class="tb"><svg viewBox="0 0 14 14"><path d="M12.5 1.5 7.5 6.5M4 6l4 4-2.5 3H1.5l-.5-3.5z"/></svg><span class="lbl">Limpiar</span></span>
+        <span class="sp"></span>
+        <span class="pill mft"><svg><use href="#i-bolt"/></svg>MFT<span class="lng"> · administrador</span></span>
+      </div>
+      <div class="wbody">
+        <div class="tree">
+          <div class="th"><span>Nombre</span><span>Tamaño</span><span>% del padre</span></div>
+          <div id="rows"></div>
+        </div>
+        <div class="mapp">
+          <div class="tabs"><span class="on">Mapa</span><span>Ficheros más grandes</span><span>Por tipo</span></div>
+          <div class="mapw" id="mapw"><svg id="map"></svg><div class="tip" id="tip"></div></div>
+        </div>
+      </div>
+      <div class="sbar"><span id="s-items">3.812.407 elementos</span><span>Leído de la MFT</span><span id="s-used"></span></div>
+    </div>
+    <p class="note">Recreación de la ventana con un disco de ejemplo. Pasa el ratón o el dedo por el mapa.</p>
+  </div>
+</section>
+
+<section class="band" id="funciones">
+  <div class="wrap">
+    <div class="head">
+      <h2>Lo grande salta a la vista</h2>
+      <p class="lead">Cada bloque del mapa es un fichero, del tamaño de lo que ocupa y del color de su tipo. Con un clic se marca en el árbol; con doble clic entras en la carpeta. Al lado, las listas que más se usan.</p>
+    </div>
+    <div class="grid3">
+      <article class="tile">
+        <h3>Por tipo</h3>
+        <p>Cuánto ocupan los vídeos, los juegos o las cachés. Con doble clic en un tipo ves sus ficheros más grandes.</p>
+        <div class="snip" id="types"></div>
+      </article>
+      <article class="tile">
+        <h3>Ficheros más grandes</h3>
+        <p>Los 1000 mayores del disco o de la carpeta que elijas, con la carpeta donde están.</p>
+        <div class="snip" id="files"></div>
+      </article>
+      <article class="tile">
+        <h3>Clic derecho</h3>
+        <p>Lo de siempre, sin salir del programa. Si borras algo, los totales se recalculan sin volver a escanear.</p>
+        <div class="snip menu">
+          <div>Abrir en el Explorador</div>
+          <div>Abrir<span class="key">Intro</span></div>
+          <div>Copiar ruta<span class="key">Ctrl+C</span></div>
+          <hr>
+          <div class="on">Enviar a la papelera<span class="key">Supr</span></div>
+          <div>Eliminar permanentemente…<span class="key">Mayús+Supr</span></div>
+          <hr>
+          <div>Reescanear esta carpeta</div>
+          <div>Mostrar en el mapa</div>
+          <hr>
+          <div>Propiedades<span class="key">Alt+Intro</span></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap speed">
+    <div class="fig">
+      <div class="big">8,3<small>s</small></div>
+      <div class="prog" aria-hidden="true"><b></b></div>
+      <p class="sub">4.956.698 ficheros y carpetas, 874 GB ocupados, SSD NVMe. Medido leyendo la MFT.</p>
+    </div>
+    <div class="txt2">
+      <h2>Casi 5 millones de ficheros en unos 8 segundos</h2>
+      <p>Con permisos de administrador, MyFolderSize no recorre las carpetas una a una: lee la MFT, el índice donde NTFS apunta cada fichero, y monta el árbol con varios hilos. Así cuenta también las carpetas protegidas del sistema.</p>
+      <p>Sin administrador funciona igual, recorriendo las carpetas con varios hilos. Tarda más y las carpetas protegidas salen como «sin acceso». La barra de arriba siempre dice en qué modo estás.</p>
+      <div class="modes"><span class="pill mft"><svg><use href="#i-bolt"/></svg>MFT · administrador</span><span class="pill walk">Modo normal</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="limpiador" style="padding-top:0">
+  <div class="wrap">
+    <div class="head">
+      <h2>Un limpiador que no toca tus cosas</h2>
+      <p class="lead">No borra por tipo ni por tamaño. Solo vacía sitios que Windows y los programas vuelven a llenar solos. Antes de borrar mide cada uno, te enseña el total y te pide que lo confirmes.</p>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <h3>Se marcan solas</h3>
+        <ul>
+          <li><i class="ck on"><svg><use href="#i-tick"/></svg></i><span><strong>Temporales</strong>Los tuyos y los de Windows. Se dejan los de las últimas 24 horas.</span></li>
+          <li><i class="ck on"><svg><use href="#i-tick"/></svg></i><span><strong>Descargas de Windows Update</strong>Actualizaciones que ya están instaladas.</span></li>
+          <li><i class="ck on"><svg><use href="#i-tick"/></svg></i><span><strong>Volcados e informes de fallos</strong>De los programas que se colgaron y del sistema.</span></li>
+          <li><i class="ck on"><svg><use href="#i-tick"/></svg></i><span><strong>Caché de los navegadores</strong>Chrome, Edge, Brave, Vivaldi y Firefox. Ni historial ni contraseñas.</span></li>
+          <li><i class="ck on"><svg><use href="#i-tick"/></svg></i><span><strong>Sombreadores y miniaturas</strong>NVIDIA, AMD, Intel, DirectX y Steam, y las vistas previas del Explorador.</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Las marcas tú</h3>
+        <ul>
+          <li><i class="ck"></i><span><strong>Vaciar la papelera</strong>Lo que hay en ella deja de poder recuperarse.</span></li>
+          <li><i class="ck"></i><span><strong>Cachés de programación</strong>npm, Yarn, Gradle, NuGet, pip, Go… Tus proyectos no se tocan.</span></li>
+          <li><i class="ck"></i><span><strong>Desactivar la hibernación</strong>Borra hiberfil.sys. Se vuelve a activar con «powercfg /h on».</span></li>
+          <li><i class="ck"></i><span><strong>Puntos de restauración antiguos</strong>Se queda el más reciente.</span></li>
+          <li><i class="ck"></i><span><strong>Componentes viejos de Windows</strong>Lo mismo que hace DISM. Tarda unos minutos.</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Nunca</h3>
+        <ul>
+          <li><svg class="no"><use href="#i-x"/></svg><span><strong>Tus documentos, fotos y proyectos</strong>Fuera de esas carpetas no entra.</span></li>
+          <li><svg class="no"><use href="#i-x"/></svg><span><strong>Ficheros en uso</strong>Se saltan sin dar error.</span></li>
+          <li><svg class="no"><use href="#i-x"/></svg><span><strong>Enlaces y uniones</strong>Ni los sigue ni los borra.</span></li>
+        </ul>
+        <p style="color:var(--mute);font-size:15px">Y te señala lo grande que solo tú sabes si sobra:</p>
+        <div class="chips"><span>node_modules</span><span>Library de Unity</span><span>Discos de Docker y WSL</span><span>ISO en Descargas</span><span>Windows.old</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="privacidad" style="padding-top:0">
+  <div class="wrap two">
+    <div class="txt2">
+      <h2>Tu disco no sale de tu equipo</h2>
+      <p class="lead">El análisis y la limpieza se hacen en tu ordenador. MyFolderSize no tiene cuentas, ni anuncios, ni estadísticas de uso.</p>
+    </div>
+    <div>
+      <p>Lo único que se conecta a Internet es la búsqueda de actualizaciones: una petición a GitHub al arrancar, como mucho una vez al día, que se desactiva en el menú ⋯ del programa.</p>
+      <p>Si hay una versión nueva, se descarga de GitHub y se comprueba su huella SHA-256 antes de instalarla. Si no coincide, no se instala nada.</p>
+      <p><a href="privacidad.html">Política de privacidad completa</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="descargar">
+  <div class="wrap dl">
+    <div class="txt2">
+      <h2>Descárgalo y ábrelo</h2>
+      <p class="lead">No se instala: lo abres y escanea la unidad de Windows. Si le das permiso de administrador, lee la MFT; si no, recorre las carpetas.</p>
+      <div class="ctas">
+        <a class="btn pri" href="https://github.com/thecodemansion/my-folder-size/releases/latest/download/MyFolderSize.exe"><svg><use href="#i-down"/></svg>Descargar MyFolderSize.exe</a>
+      </div>
+    </div>
+    <ul>
+      <li>Windows 10 y 11 de 64 bits. No necesita .NET ni nada más.</li>
+      <li>El programa aún no está firmado, así que SmartScreen puede avisar la primera vez: pulsa «Más información» y luego «Ejecutar de todas formas».</li>
+      <li>Cada versión lleva su huella SHA-256 para comprobar la descarga.</li>
+      <li>Para scripts: <a href="https://github.com/thecodemansion/my-folder-size/releases/latest/download/mfs.exe">mfs.exe</a>, la versión de consola.</li>
+      <li><a href="https://github.com/thecodemansion/my-folder-size/releases">Todas las versiones y sus novedades</a></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="band foot" style="padding-block:28px">
+  <span>MyFolderSize</span>
+  <nav aria-label="Pie">
+    <a href="https://github.com/thecodemansion/my-folder-size">GitHub</a>
+    <a href="privacidad.html">Privacidad</a>
+    <a href="mailto:contacto@myaconsulting.tech">contacto@myaconsulting.tech</a>
+  </nav>
+</footer>
+
+<script>
+{
+  const COL={video:'#d63a6a',cache:'#a3aebb',arch:'#a5633a',image:'#e3ac00',code:'#139eb3',audio:'#8b5cd6',docs:'#4a5fd0',game:'#e8742a',prog:'#2e9d5b',sys:'#56657a',vdisk:'#3a7bd5'};
+  const CATN={video:'Vídeo',cache:'Caché y temporales',arch:'Comprimidos e ISO',image:'Imágenes',code:'Código y paquetes',audio:'Audio',docs:'Documentos',game:'Juegos',prog:'Programas y DLL',sys:'Sistema',vdisk:'Discos virtuales'};
+  const DISK=931;
+  // Disco de ejemplo. Carpeta con subcarpetas: [nombre, [hijos]]. Carpeta: [nombre, GB, tipo, trozos, [ficheros grandes]]. Fichero: [nombre, GB, tipo].
+  const DATA=[
+    ['Usuarios',[
+      ['Vídeos',156,'video',22,[['Vacaciones en Asturias 4K.mp4',14.2,'video'],['Boda de Clara.mov',9.6,'video']]],
+      ['AppData',92,'cache',26,[['docker_data.vhdx',38,'vdisk']]],
+      ['Descargas',64,'arch',14,[['Win11_24H2_Spanish_x64.iso',5.8,'arch']]],
+      ['Fotos',58,'image',40],
+      ['Proyectos',48,'code',30],
+      ['Música',22,'audio',24],
+      ['Documentos',9,'docs',14]]],
+    ['SteamLibrary',[['Odisea Estelar',96,'game',10],['Rally de Montaña',71,'game',9],['Reino de Piedra',45,'game',8]]],
+    ['Program Files',74,'prog',34],
+    ['Windows',31,'sys',30],
+    ['hiberfil.sys',25,'sys'],
+    ['ProgramData',19,'cache',16],
+    ['pagefile.sys',16,'sys']
+  ];
+  let seed=20261210;
+  const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const nf1=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const fmt=g=>g>=99.95?Math.round(g)+' GB':g>=1?nf1.format(g)+' GB':Math.max(1,Math.round(g*1024))+' MB';
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function build(it,parent){
+    const n=it[0],p=parent+'\\'+n;
+    if(Array.isArray(it[1])){
+      const kids=it[1].map(x=>build(x,p)).sort((a,b)=>b.v-a.v);
+      return {n,p,v:kids.reduce((s,k)=>s+k.v,0),cat:kids[0].cat,kids};
+    }
+    const gb=it[1],cat=it[2],k=it[3],big=it[4]||[];
+    if(!k)return {n,p,v:gb,cat,file:1};
+    const files=big.map(f=>({n:f[0],p:p+'\\'+f[0],v:f[1],cat:f[2],file:1}));
+    const rest=gb-files.reduce((s,f)=>s+f.v,0);
+    const w=Array.from({length:k},()=>rnd()**2.4+.02);
+    const ws=w.reduce((a,b)=>a+b,0);
+    const kids=files.concat(w.map(x=>({n:'',p,v:rest*x/ws,cat}))).sort((a,b)=>b.v-a.v);
+    return {n,p,v:gb,cat,kids};
+  }
+  const TOP=DATA.map(x=>build(x,'C:')).sort((a,b)=>b.v-a.v);
+  const USED=TOP.reduce((s,k)=>s+k.v,0);
+
+  // Treemap squarified (Bruls, Huizing y van Wijk)
+  function worst(row,side,sc){
+    let s=0,mx=0,mn=Infinity;
+    for(const r of row){const a=r.v*sc;s+=a;mx=Math.max(mx,a);mn=Math.min(mn,a)}
+    return Math.max(side*side*mx/(s*s),s*s/(side*side*mn));
+  }
+  function layout(items,x,y,w,h){
+    const out=[],total=items.reduce((s,i)=>s+i.v,0);
+    if(w<=0||h<=0||!total)return out;
+    const sc=w*h/total,rest=items.slice();
+    let row=[];
+    const place=()=>{
+      const s=row.reduce((a,r)=>a+r.v,0)*sc;
+      if(w>=h){const cw=s/h;let cy=y;for(const r of row){const rh=r.v*sc/cw;out.push({...r,x,y:cy,w:cw,h:rh});cy+=rh}x+=cw;w-=cw}
+      else{const rh=s/w;let cx=x;for(const r of row){const rw=r.v*sc/rh;out.push({...r,x:cx,y,w:rw,h:rh});cx+=rw}y+=rh;h-=rh}
+      row=[];
+    };
+    while(rest.length){
+      const side=Math.min(w,h),it=rest[0];
+      if(!row.length||worst(row.concat(it),side,sc)<=worst(row,side,sc)){row.push(it);rest.shift()}
+      else place();
+    }
+    if(row.length)place();
+    return out;
+  }
+
+  const svg=document.getElementById('map'),mapw=document.getElementById('mapw'),tip=document.getElementById('tip');
+  const hexrgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  const mix=(c,t,a)=>{const x=hexrgb(c),y=hexrgb(t);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*a)).join(',')+')'};
+  const defs='<defs>'+Object.keys(COL).map(k=>`<linearGradient id="g-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(COL[k],'#ffffff',.3)}"/><stop offset="1" stop-color="${mix(COL[k],'#000000',.25)}"/></linearGradient>`).join('')+'</defs>';
+  let LEAVES=[];
+
+  function draw(){
+    const W=svg.clientWidth,H=svg.clientHeight;
+    if(!W||!H)return;
+    LEAVES=[];
+    const frames=[];
+    const walk=(nodes,x,y,w,h,depth)=>{
+      for(const r of layout(nodes,x,y,w,h)){
+        if(r.kids&&r.w>4&&r.h>4){
+          if(depth===0)frames.push(r);
+          walk(r.kids,r.x+(depth===0?1:0),r.y+(depth===0?1:0),r.w-(depth===0?2:0),r.h-(depth===0?2:0),depth+1);
+        }else LEAVES.push(r);
+      }
+    };
+    walk(TOP,0,0,W,H,0);
+    let s=defs;
+    LEAVES.forEach((l,i)=>{s+=`<rect class="lf" data-i="${i}" x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" width="${Math.max(0,l.w).toFixed(1)}" height="${Math.max(0,l.h).toFixed(1)}" fill="url(#g-${l.cat})"/>`});
+    for(const f of frames)s+=`<rect class="fr" x="${f.x+1}" y="${f.y+1}" width="${Math.max(0,f.w-2)}" height="${Math.max(0,f.h-2)}"/>`;
+    for(const f of TOP.length?layout(TOP,0,0,W,H):[]){
+      const t=f.n+'  '+fmt(f.v),tw=t.length*6.9+14;
+      if(f.w>tw+8&&f.h>34)s+=`<g class="lb"><rect x="${f.x+6}" y="${f.y+6}" width="${tw}" height="22" rx="4"/><text x="${f.x+13}" y="${f.y+21}">${esc(t)}</text></g>`;
+    }
+    svg.innerHTML=s;
+  }
+  const ro=new ResizeObserver(draw);
+  ro.observe(svg);
+
+  // Árbol: C:\ abierto, y Usuarios abierto
+  const rowsEl=document.getElementById('rows');
+  const row=(n,p,v,par,d,open,file)=>{
+    const pc=par?v/par*100:100;
+    return `<div class="tr${d===0?' sel':''}" data-p="${esc(p)}"><span class="nm" style="padding-left:${d*14+4}px"><i class="tw">${file?'':open?'▾':'▸'}</i><svg class="ic"><use href="#i-${file?'file':'dir'}"/></svg>${esc(n)}</span><span class="sz">${fmt(v)}</span><span class="pc"><span><b style="width:${pc.toFixed(1)}%"></b></span><em>${nf1.format(pc)} %</em></span></div>`;
+  };
+  let h=row('C:\\','C:',USED,0,0,1,0);
+  for(const t of TOP){
+    const open=t.n==='Usuarios';
+    h+=row(t.n,t.p,t.v,USED,1,open,t.file);
+    if(open)for(const k of t.kids)h+=row(k.n,k.p,k.v,t.v,2,0,k.file);
+  }
+  rowsEl.innerHTML=h;
+  document.getElementById('s-used').textContent=`${fmt(USED)} usados de ${fmt(DISK)} · ${fmt(DISK-USED)} libres`;
+
+  // Hover sobre el mapa: resalta el bloque, su fila del árbol y enseña la ruta
+  let cur=null;
+  const rowEls=[...rowsEl.children];
+  function hover(e){
+    const el=e.target.closest&&e.target.closest('rect.lf');
+    if(cur&&cur!==el)cur.classList.remove('on');
+    rowEls.forEach(r=>r.classList.remove('hl'));
+    if(!el){tip.classList.remove('on');cur=null;return}
+    cur=el;el.classList.add('on');
+    const l=LEAVES[+el.dataset.i];
+    let best=null;
+    for(const r of rowEls){const p=r.dataset.p;if(p!=='C:'&&(l.p===p||l.p.startsWith(p+'\\'))&&(!best||p.length>best.dataset.p.length))best=r}
+    if(best)best.classList.add('hl');
+    tip.innerHTML=`<b>${esc(l.n?l.p:l.p+'\\…')}</b>${fmt(l.v)} · ${esc(CATN[l.cat])}`;
+    const b=mapw.getBoundingClientRect();
+    let x=e.clientX-b.left+14,y=e.clientY-b.top+14;
+    tip.classList.add('on');
+    if(x+tip.offsetWidth>b.width-4)x=Math.max(4,e.clientX-b.left-tip.offsetWidth-14);
+    if(y+tip.offsetHeight>b.height-4)y=Math.max(4,e.clientY-b.top-tip.offsetHeight-14);
+    tip.style.left=x+'px';tip.style.top=y+'px';
+  }
+  svg.addEventListener('pointermove',hover);
+  svg.addEventListener('pointerdown',hover);
+  svg.addEventListener('pointerleave',()=>{if(cur)cur.classList.remove('on');cur=null;tip.classList.remove('on');rowEls.forEach(r=>r.classList.remove('hl'))});
+
+  // Por tipo y ficheros más grandes, sacados del mismo disco de ejemplo
+  const byCat={},files=[];
+  const collect=n=>{if(n.kids)n.kids.forEach(collect);else{byCat[n.cat]=(byCat[n.cat]||0)+n.v;if(n.file)files.push(n)}};
+  TOP.forEach(collect);
+  const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  document.getElementById('types').innerHTML=cats.map(([k,v])=>`<div class="trow"><span class="k"><i style="background:${COL[k]}"></i>${esc(CATN[k])}</span><span class="bar"><b style="width:${(v/cats[0][1]*100).toFixed(1)}%;background:${COL[k]}"></b></span><span class="v">${fmt(v)}</span></div>`).join('');
+  files.sort((a,b)=>b.v-a.v);
+  document.getElementById('files').innerHTML=files.slice(0,5).map(f=>`<div class="frow"><span class="n">${esc(f.n)}</span><span class="v">${fmt(f.v)}</span><span class="d">${esc(f.p.slice(0,f.p.lastIndexOf('\\'))+'\\')}</span></div>`).join('');
+}
+</script>
+</body>
+</html>
