@@ -53,13 +53,14 @@
       <div class="tbar"><img src="icono.png" alt=""><span class="ttl">MyFolderSize — C:\</span>
         <span class="wc"><i><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></i><i><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></i><i><svg viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10"/></svg></i></span></div>
       <div class="tools">
-        <span class="tb">C:<svg viewBox="0 0 14 14"><path d="m3 5 4 4 4-4"/></svg></span>
+        <span class="tb">C:<span class="lng">&nbsp; Disco local, 931 GB, NTFS</span><svg viewBox="0 0 14 14"><path d="m3 5 4 4 4-4"/></svg></span>
         <span class="tb"><svg viewBox="0 0 14 14"><path d="M11.5 7A4.5 4.5 0 1 1 9.8 3.5M10 1v3h-3"/></svg><span class="lbl">Escanear</span></span>
         <span class="tb opt"><svg viewBox="0 0 14 14"><path d="M1.5 3h4l1.2 1.2h5.8V12h-11z"/></svg>Elegir carpeta…</span>
         <span class="tb off opt">Cancelar</span>
-        <span class="tb"><svg viewBox="0 0 14 14"><path d="M12.5 1.5 7.5 6.5M4 6l4 4-2.5 3H1.5l-.5-3.5z"/></svg><span class="lbl">Limpiar</span></span>
+        <span class="tb"><svg viewBox="0 0 14 14"><path d="M12.5 1.5 7.5 6.5M4 6l4 4-2.5 3H1.5l-.5-3.5z"/></svg><span class="lbl">Liberar espacio…</span></span>
         <span class="sp"></span>
-        <span class="pill mft"><svg><use href="#i-bolt"/></svg>MFT<span class="lng"> · administrador</span></span>
+        <span class="pill mft"><svg><use href="#i-bolt"/></svg><span class="lng">Lectura directa de la</span>MFT</span>
+        <span class="tb more">···</span>
       </div>
       <div class="wbody">
         <div class="tree">
@@ -126,7 +127,7 @@
       <h2>Casi 5 millones de ficheros en unos 8 segundos</h2>
       <p>Con permisos de administrador, MyFolderSize no recorre las carpetas una a una: lee la MFT, el índice donde NTFS apunta cada fichero, y monta el árbol con varios hilos. Así cuenta también las carpetas protegidas del sistema.</p>
       <p>Sin administrador funciona igual, recorriendo las carpetas con varios hilos. Tarda más y las carpetas protegidas salen como «sin acceso». La barra de arriba siempre dice en qué modo estás.</p>
-      <div class="modes"><span class="pill mft"><svg><use href="#i-bolt"/></svg>MFT · administrador</span><span class="pill walk">Modo normal</span></div>
+      <div class="modes"><span class="pill mft"><svg><use href="#i-bolt"/></svg>Lectura directa de la MFT</span><span class="pill walk">Modo normal, sin administrador</span></div>
     </div>
   </div>
 </section>
