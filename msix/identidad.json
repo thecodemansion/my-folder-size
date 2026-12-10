@@ -1,6 +1,6 @@
 {
-  "provisional": true,
-  "Name": "MyFolderSize.Prueba",
-  "Publisher": "CN=MyFolderSize, OID.2.25.311729368913984317654407730594956997722=1",
-  "PublisherDisplayName": "MyFolderSize"
+  "provisional": false,
+  "Name": "MyAConsulting.MyFolderSize",
+  "Publisher": "CN=8478E8D8-BCF4-432D-9CC5-CBAE4F982062",
+  "PublisherDisplayName": "Fable Network"
 }

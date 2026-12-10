@@ -162,5 +162,5 @@ Las capturas de la ficha se hacen con `.\msix\capturas.ps1`, que usa una versió
 | `src/demo.*` | Disco inventado de la versión de demostración (`MFS_DEMO`), para las capturas |
 | `mockup/index.html` | Maqueta HTML de la interfaz |
 | `web/` | La web del programa. Se publica sola en GitHub Pages al cambiar en `main` (`.github/workflows/pages.yml`) |
-| `msix/` | Paquete de la Microsoft Store: plantilla del manifiesto, identidad, logos (`logos.ps1` los genera), capturas de la ficha (`capturas.ps1` las genera) y guía de publicación |
+| `msix/` | Paquete de la Microsoft Store: plantilla del manifiesto, identidad, logos (`logos.ps1` los genera), capturas de la ficha (`capturas.ps1` las genera), logotipos y arte de la ficha (`arte.ps1` los genera) y guía de publicación |
 | `store.ps1` | Crea el paquete MSIX |

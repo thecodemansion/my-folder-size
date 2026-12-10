@@ -22,10 +22,14 @@ El paquete es un MSIX que firma la propia Store, así que no hace falta comprar 
 5. **Crea el envío** en Partner Center y rellena:
    - **Precios y disponibilidad:** gratis, en todos los mercados.
    - **Propiedades:**
-     - Categoría: *Utilidades y herramientas*.
+     - Categoría: *Utilidades y herramientas* › *Administradores de archivos*.
+     - Información personal: «Sí». El programa ve los nombres de los ficheros, aunque no salen del equipo; con las capacidades del paquete, la Store pide la URL de privacidad de todas formas.
      - Política de privacidad: <https://thecodemansion.github.io/my-folder-size/privacidad.html>
      - Sitio web: <https://thecodemansion.github.io/my-folder-size/>
      - Contacto de soporte: `contacto@myaconsulting.tech`
+     - **Modo de presentación:** no marques ni PC ni HoloLens. Es para aplicaciones de realidad mixta; si marcas PC, exige un casco de Windows Mixed Reality en los requisitos y Propiedades se queda en «Incompleto».
+     - Declaraciones: la de accesibilidad, solo si se ha pasado la revisión de accesibilidad de Microsoft.
+     - Requisitos: teclado y ratón como mínimos; memoria, 750 MB como mínimo y 1 GB recomendado.
    - **Clasificación por edades:** el cuestionario IARC. Es una utilidad sin contenido ni comunicación entre usuarios.
    - **Paquetes:** sube el `.msix`. Partner Center pedirá justificar las capacidades restringidas; los textos están más abajo.
    - **Ficha de la Store (español de España):** usa los textos y las capturas de abajo, en ese orden. La primera es la que sale en los resultados de búsqueda.
@@ -81,13 +85,36 @@ No salen datos de nadie: es un disco inventado, el de una usuaria «Ana». Para 
 - Abre el programa, lo maneja solo y deja las cinco PNG en `msix\capturas\`. Con `-SinCompilar` usa el `.exe` que ya haya.
 - Mientras trabaja, no muevas ni cierres su ventana.
 
+## Logotipos y arte
+
+Están en [ficha/](ficha/) y los genera `.\msix\arte.ps1`:
+
+- **Logos:** el icono dibujado con formas, así que sale nítido a cualquier tamaño.
+- **Póster y caja:** son las páginas [arte/poster.html](arte/poster.html) y [arte/caja.html](arte/caja.html). Llevan el titular, los sellos, las cuatro ventajas y recortes de las capturas de [capturas/](capturas/). El script les hace la foto con Edge, sin abrir ventana y al tamaño exacto.
+- **Cambiar los textos:** se editan esas páginas y se vuelve a ejecutar el script. Si cambian las capturas, antes hay que ejecutar `.\msix\capturas.ps1`.
+
+| Campo de Partner Center | Fichero |
+|---|---|
+| Arte de póster 9:16 (720×1080 o 1440×2160) | `poster-1440x2160.png` |
+| Arte de caja 1:1 (1080×1080 o 2160×2160) | `caja-2160x2160.png` |
+| Logotipo de 300×300 | `logo-300x300.png` |
+| Logotipo de 150×150 | `logo-150x150.png` |
+| Logotipo de 71×71 | `logo-71x71.png` |
+
+Aunque Partner Center lo llame 9:16, los tamaños que pide para el póster son 2:3, y eso es lo que comprueba. El póster es la imagen principal de la ficha en Windows 10 y 11; sin él, la Store usa el arte de caja.
+
 ## Justificación de las capacidades restringidas
 
 Partner Center la pide al subir el paquete. Va en inglés porque la leen los revisores de Microsoft.
 
-**runFullTrust**
+**runFullTrust** («¿Por qué necesita el runFullTrust y cómo se usará en el producto?»)
 
-> MyFolderSize is a native Win32 (C++) desktop application packaged with MSIX. It needs full trust to enumerate the file system with the standard Win32 APIs, show the Windows shell context actions (open, reveal in Explorer, recycle, properties) and run its disk cleaner.
+> MyFolderSize is a classic Win32 desktop application (C++) packaged with MSIX. runFullTrust is required for any desktop .exe distributed in an MSIX package. The app uses it to:
+> - Measure folder sizes across the whole drive with the standard Win32 file APIs. Only if the user chooses "Restart as administrator" does it read the NTFS Master File Table instead, which is much faster.
+> - Offer the usual Windows shell actions on the selected file or folder: open, show in File Explorer, copy path, properties, and send to Recycle Bin or delete, always after asking the user.
+> - Run its optional disk cleaner. It only empties temporary files and caches that Windows or other apps recreate, and nothing is deleted until the user confirms.
+>
+> Everything happens on the user's PC. The Store version has no accounts, ads, telemetry or network access.
 
 **allowElevation**
 
