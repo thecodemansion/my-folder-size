@@ -1,5 +1,6 @@
 // Ventana principal: distribución, barra superior, pestañas, progreso, escaneo y barra de estado.
 #include "ui.h"
+#include <appmodel.h>
 #include <shellapi.h>
 #include <windowsx.h>
 #include <algorithm>
@@ -877,6 +878,17 @@ void ShowTab(int t) {
     InvalidateRect(g.hwnd, nullptr, FALSE);
 }
 
+// Si el programa corre dentro de un paquete MSIX (la versión de la Store), su entrada en Aplicaciones:
+// «shell:AppsFolder\<familia>!MyFolderSize». Vacío si no está empaquetado.
+static std::wstring PackagedApp() {
+    UINT32 n = 0;
+    if (GetCurrentPackageFamilyName(&n, nullptr) != ERROR_INSUFFICIENT_BUFFER || !n) return L"";
+    std::wstring pfn(n, L'\0');
+    if (GetCurrentPackageFamilyName(&n, pfn.data()) != ERROR_SUCCESS) return L"";
+    pfn.resize(wcslen(pfn.c_str()));
+    return L"shell:AppsFolder\\" + pfn + L"!MyFolderSize";
+}
+
 bool RelaunchElevated(const std::wstring& target, const std::wstring& extra) {
     wchar_t exe[MAX_PATH];
     GetModuleFileNameW(nullptr, exe, MAX_PATH);
@@ -887,10 +899,18 @@ bool RelaunchElevated(const std::wstring& target, const std::wstring& extra) {
     if (!extra.empty()) params += L" " + extra;
     SHELLEXECUTEINFOW sei{sizeof(sei)};
     sei.lpVerb = L"runas";
-    sei.lpFile = exe;
     sei.lpParameters = params.c_str();
     sei.hwnd = g.hwnd;
     sei.nShow = SW_SHOWNORMAL;
+    // Empaquetado: se relanza por su entrada de aplicación, como «Ejecutar como administrador» en Inicio,
+    // para que siga dentro del paquete. Si eso falla (y no es que el usuario haya dicho que no), por la ruta del .exe.
+    const std::wstring app = PackagedApp();
+    if (!app.empty()) {
+        sei.lpFile = app.c_str();
+        if (ShellExecuteExW(&sei)) return true;
+        if (GetLastError() == ERROR_CANCELLED) return false;
+    }
+    sei.lpFile = exe;
     return ShellExecuteExW(&sei) != FALSE;
 }
 

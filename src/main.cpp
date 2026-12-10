@@ -44,11 +44,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
 
     g.elevated = IsElevated();
     std::wstring startMsg;
-    if (!g.elevated && !noAdmin && !triedElev && g.forceMode != ScanMode::Walk && WantsMft(target)) {
-        if (RelaunchElevated(target, g.openCleanAfterScan ? L"--clean" : L"")) return 0;
-        startMsg = GetLastError() == ERROR_CANCELLED
-                       ? L"Sigues en modo normal: las carpetas protegidas salen como «sin acceso»."
-                       : L"No se ha podido reiniciar como administrador: se escanea en modo normal.";
+    // La versión de la Store no pide administrador al abrirse: empieza en modo normal y lo pide el botón «Reiniciar como admin»
+    if constexpr (!MFS_STORE) {
+        if (!g.elevated && !noAdmin && !triedElev && g.forceMode != ScanMode::Walk && WantsMft(target)) {
+            if (RelaunchElevated(target, g.openCleanAfterScan ? L"--clean" : L"")) return 0;
+            startMsg = GetLastError() == ERROR_CANCELLED
+                           ? L"Sigues en modo normal: las carpetas protegidas salen como «sin acceso»."
+                           : L"No se ha podido reiniciar como administrador: se escanea en modo normal.";
+        }
     }
     if (g.elevated) EnableBackupPrivilege();
 

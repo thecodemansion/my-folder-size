@@ -8,6 +8,12 @@
 #include <string>
 #include <vector>
 
+// Compilación para la Microsoft Store (cmake -DMFS_STORE=ON, ver store.ps1): la Store instala y actualiza
+// el programa, así que no se busca nada en GitHub ni se pide administrador al arrancar.
+#ifndef MFS_STORE
+#define MFS_STORE 0
+#endif
+
 constexpr UINT WM_APP_SCANDONE = WM_APP + 1;  // lParam = ScanResult*
 constexpr UINT WM_APP_SUBDONE = WM_APP + 2;   // lParam = SubResult*
 constexpr UINT WM_APP_UPDCHECK = WM_APP + 3;  // wParam = a mano, lParam = ReleaseInfo* (update.h)

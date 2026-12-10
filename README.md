@@ -131,6 +131,12 @@ El `.exe` se compila con el CRT estático (`/MT`), así que funciona en cualquie
 
 El actualizador busca en cada release un `.exe` con «MyFolderSize» en el nombre y su huella SHA-256: el campo `digest` que pone GitHub o, si falta, el fichero `.sha256`. Sin huella no actualiza.
 
+## Microsoft Store
+
+`.\store.ps1` compila la versión de la Store (`-DMFS_STORE=ON`, en `build\store`) y crea el paquete MSIX en `build\msix\`. Esa versión no busca actualizaciones en GitHub, porque las instala la Store, y no pide administrador al abrirse: lo pide el botón «Reiniciar como admin».
+
+La identidad del paquete está en `msix\identidad.json`. Los pasos en Partner Center, los textos de la ficha y la justificación de las capacidades están en [msix/TIENDA.md](msix/TIENDA.md).
+
 ## Estructura del código
 
 | Fichero | Qué hace |
@@ -153,3 +159,5 @@ El actualizador busca en cada release un `.exe` con «MyFolderSize» en el nombr
 | `src/cli.cpp` | `mfs.exe`, la versión de consola |
 | `mockup/index.html` | Maqueta HTML de la interfaz |
 | `web/` | La web del programa. Se publica sola en GitHub Pages al cambiar en `main` (`.github/workflows/pages.yml`) |
+| `msix/` | Paquete de la Microsoft Store: plantilla del manifiesto, identidad, logos (`logos.ps1` los genera) y guía de publicación |
+| `store.ps1` | Crea el paquete MSIX |

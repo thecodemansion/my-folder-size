@@ -230,9 +230,13 @@ void ShowNotesCurrent() {
 void ShowAbout() {
     const std::wstring content = L"Analizador de espacio en disco para Windows, en C++ nativo.\n64 bits · compilado el " + BuildDate();
     const std::wstring footer = L"Código fuente y versiones: <a href=\"" + std::wstring(kRepoUrl) + L"\">github.com/" MFS_REPO_W L"</a>";
-    if (Ask(L"MyFolderSize " MFS_VERSION_W, content, footer, {{BTN_CHECK, L"Buscar actualizaciones"}}, TDCBF_CLOSE_BUTTON, IDCLOSE) ==
-        BTN_CHECK)
+    if constexpr (MFS_STORE) {
+        Ask(L"MyFolderSize " MFS_VERSION_W, content + L"\nVersión de la Microsoft Store: se actualiza desde la Store.", footer, {},
+            TDCBF_CLOSE_BUTTON, IDCLOSE);
+    } else if (Ask(L"MyFolderSize " MFS_VERSION_W, content, footer, {{BTN_CHECK, L"Buscar actualizaciones"}}, TDCBF_CLOSE_BUTTON,
+                   IDCLOSE) == BTN_CHECK) {
         UpdateCheck(true);
+    }
 }
 
 }  // namespace
@@ -250,26 +254,31 @@ void UpdateCreate() {
     g.btnUpdHide = button(ID_UPD_HIDE, L"\xE711");
 }
 
+// En la versión de la Store no se hace nada de esto: de las actualizaciones se encarga la Store.
 void UpdateStartup(bool justUpdated) {
-    std::thread([] { CleanupOldExe(); }).detach();
-    if (justUpdated) g.noteAfterScan = L"MyFolderSize se ha actualizado a la " MFS_VERSION_W L". Las novedades están en el menú ⋯.";
-    if (!SettingAutoCheck()) return;
-    FILETIME ft;
-    GetSystemTimeAsFileTime(&ft);
-    const uint64_t now = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime, last = SettingLastCheck();
-    if (last && now >= last && now - last < 24ull * 3600 * 10000000) return;  // como mucho una vez al día
-    UpdateCheck(false);
+    if constexpr (!MFS_STORE) {
+        std::thread([] { CleanupOldExe(); }).detach();
+        if (justUpdated) g.noteAfterScan = L"MyFolderSize se ha actualizado a la " MFS_VERSION_W L". Las novedades están en el menú ⋯.";
+        if (!SettingAutoCheck()) return;
+        FILETIME ft;
+        GetSystemTimeAsFileTime(&ft);
+        const uint64_t now = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime, last = SettingLastCheck();
+        if (last && now >= last && now - last < 24ull * 3600 * 10000000) return;  // como mucho una vez al día
+        UpdateCheck(false);
+    }
 }
 
 void UpdateCheck(bool manual) {
-    if (gChecking) return;
-    gChecking = true;
-    if (manual) SetStatus(L"Buscando actualizaciones…");
-    HWND h = g.hwnd;
-    std::thread([h, manual] {
-        auto* r = new ReleaseInfo(FetchLatestRelease());
-        if (!PostMessageW(h, WM_APP_UPDCHECK, manual, (LPARAM)r)) delete r;
-    }).detach();
+    if constexpr (!MFS_STORE) {
+        if (gChecking) return;
+        gChecking = true;
+        if (manual) SetStatus(L"Buscando actualizaciones…");
+        HWND h = g.hwnd;
+        std::thread([h, manual] {
+            auto* r = new ReleaseInfo(FetchLatestRelease());
+            if (!PostMessageW(h, WM_APP_UPDCHECK, manual, (LPARAM)r)) delete r;
+        }).detach();
+    }
 }
 
 void UpdateOnCheckDone(WPARAM manual, LPARAM lp) {
@@ -308,11 +317,15 @@ void UpdateOnCheckDone(WPARAM manual, LPARAM lp) {
 
 void UpdateShowMenu() {
     HMENU m = CreatePopupMenu();
-    if (gNew.ok) AppendMenuW(m, MF_STRING, MENU_UPDATE, (L"Actualizar a la versión " + gNew.version + L"…").c_str());
-    AppendMenuW(m, MF_STRING | (gChecking ? MF_GRAYED : 0), MENU_CHECK, L"Buscar actualizaciones");
-    AppendMenuW(m, MF_STRING, MENU_NOTES, L"Novedades de la versión " MFS_VERSION_W);
-    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(m, MF_STRING | (SettingAutoCheck() ? MF_CHECKED : 0), MENU_AUTO, L"Buscar actualizaciones al arrancar");
+    if constexpr (MFS_STORE) {
+        AppendMenuW(m, MF_STRING, MENU_NOTES, L"Novedades de la versión " MFS_VERSION_W);
+    } else {
+        if (gNew.ok) AppendMenuW(m, MF_STRING, MENU_UPDATE, (L"Actualizar a la versión " + gNew.version + L"…").c_str());
+        AppendMenuW(m, MF_STRING | (gChecking ? MF_GRAYED : 0), MENU_CHECK, L"Buscar actualizaciones");
+        AppendMenuW(m, MF_STRING, MENU_NOTES, L"Novedades de la versión " MFS_VERSION_W);
+        AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(m, MF_STRING | (SettingAutoCheck() ? MF_CHECKED : 0), MENU_AUTO, L"Buscar actualizaciones al arrancar");
+    }
     AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(m, MF_STRING, MENU_ABOUT, L"Acerca de MyFolderSize");
     RECT r;

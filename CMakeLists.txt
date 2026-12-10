@@ -42,6 +42,13 @@ add_executable(MyFolderSize WIN32
 )
 target_link_libraries(MyFolderSize PRIVATE mfscore comctl32 uxtheme msimg32 winhttp bcrypt)
 
+# Compilación para la Microsoft Store (store.ps1 la hace en build\store): sin el actualizador de GitHub
+# y sin pedir administrador al arrancar
+option(MFS_STORE "Compilar la versión de la Microsoft Store" OFF)
+if(MFS_STORE)
+  target_compile_definitions(MyFolderSize PRIVATE MFS_STORE=1)
+endif()
+
 # Línea de comandos para pruebas y medidas: mfs.exe
 add_executable(mfs src/cli.cpp)
 target_link_libraries(mfs PRIVATE mfscore)
